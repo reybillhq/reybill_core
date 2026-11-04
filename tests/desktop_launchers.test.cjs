@@ -64,7 +64,10 @@ const canonical = () =>
     child_icons: [],
   }));
 
-function harness(icons) {
+function harness(
+  icons,
+  exclusions = [{ app: "reybill_core", name: "ReyBill Core" }]
+) {
   const calls = [];
   const events = new Map();
   const document = {};
@@ -85,9 +88,7 @@ function harness(icons) {
     desktop_icons: icons,
     app_data: [{ app_name: "reybill_core", app_title: "ReyBill ERP" }],
     reybill_branding: {
-      excluded_desktop_launchers: [
-        { app: "reybill_core", name: "ReyBill Core" },
-      ],
+      excluded_desktop_launchers: exclusions,
       about: {
         applications: [{ title: "ReyBill Core", version: "1.3.0" }],
       },
@@ -319,4 +320,131 @@ test("native preparation keeps its receiver, arguments, return and folder groupi
   assert.equal(calls[0].receiver, h.desktop);
   assert.deepEqual(calls[0].args, ["argument"]);
   h.desktop.prepare = h.originalPrepare;
+});
+
+const crmExclusions = [
+  { app: "reybill_core", name: "ReyBill Core" },
+  { app: "erpnext", name: "CRM" },
+];
+const standaloneCRM = {
+  name: "Frappe CRM",
+  label: "Frappe CRM",
+  app: "crm",
+  icon_type: "App",
+  link_type: "External",
+  link: "/crm",
+  hidden: 0,
+  idx: 900,
+  logo_url: "/assets/crm/images/logo.svg",
+  child_icons: [],
+};
+
+test("CORE-010 fresh native Desktop excludes only legacy ERPNext CRM and preserves standalone CRM", () => {
+  const icons = [...canonical(), plain(standaloneCRM), plain(launcher)];
+  const h = harness(icons, crmExclusions);
+  const state = h.show({});
+  assert.deepEqual(
+    state.active.map((icon) => icon.name),
+    [...names.filter((name) => name !== "CRM"), "Frappe CRM"]
+  );
+  assert.deepEqual(state.active.at(-1), standaloneCRM);
+  assert.deepEqual(h.removedPane(), []);
+});
+
+test("CORE-010 saved layout, folders, removed selections and customization survive repeated rendering", () => {
+  const icons = canonical().reverse();
+  icons.forEach((icon, index) => {
+    icon.idx = 100 + index;
+  });
+  icons.find((icon) => icon.name === "Buying").hidden = 1;
+  icons.find((icon) => icon.name === "CRM").hidden = 1;
+  icons.push(
+    plain(standaloneCRM),
+    {
+      name: "Personal Folder",
+      label: "Personal Folder",
+      app: "reybill_core",
+      idx: 1100,
+      hidden: 0,
+      icon_type: "Folder",
+      parent_icon: null,
+      child_icons: [],
+    },
+    {
+      name: "Personal Child",
+      label: "Personal Child",
+      app: "reybill_core",
+      idx: 1101,
+      hidden: 0,
+      parent_icon: "Personal Folder",
+      icon_type: "Link",
+    }
+  );
+  const saved = JSON.stringify(icons);
+  const h = harness(canonical(), crmExclusions);
+  h.storage.value = saved;
+  for (let iteration = 0; iteration < 3; iteration++) {
+    h.install();
+    const state = h.show(icons);
+    assert.equal(
+      state.active.some(
+        (icon) => icon.app === "erpnext" && icon.name === "CRM"
+      ),
+      false
+    );
+    assert.deepEqual(
+      state.removed.map((icon) => icon.name),
+      ["Buying"]
+    );
+    assert.deepEqual(
+      h.removedPane().map((icon) => icon.name),
+      ["Buying"]
+    );
+    const folder = state.active.find((icon) => icon.name === "Personal Folder");
+    assert.deepEqual(
+      folder.child_icons.map((icon) => icon.name),
+      ["Personal Child"]
+    );
+    assert.equal(h.storage.value, saved);
+    assert.equal(h.desktop.data, icons);
+    assert.equal(icons.find((icon) => icon.name === "CRM").hidden, 1);
+    h.desktop.edit_mode = true;
+    h.frappe.new_desktop_icons = plain(icons);
+    h.desktop.prepare();
+    assert.equal(
+      h.frappe.new_desktop_icons.some(
+        (icon) => icon.app === "erpnext" && icon.name === "CRM"
+      ),
+      false
+    );
+    assert.equal(
+      h.frappe.new_desktop_icons.find((icon) => icon.app === "crm").link,
+      "/crm"
+    );
+    h.desktop.edit_mode = false;
+  }
+});
+
+test("CORE-010 does not hide standalone or unrelated launchers even when their visible/internal caption is CRM", () => {
+  const icons = [
+    { ...standaloneCRM, name: "CRM", label: "CRM" },
+    { ...standaloneCRM, name: "Other CRM", app: "other_app" },
+    ...canonical(),
+  ];
+  const h = harness(icons, crmExclusions);
+  const state = h.show({});
+  assert.equal(
+    state.active.some((icon) => icon.app === "crm" && icon.name === "CRM"),
+    true
+  );
+  assert.equal(
+    state.active.some((icon) => icon.app === "other_app"),
+    true
+  );
+  assert.equal(
+    state.active.some(
+      (icon) => icon.app === "frappe" && icon.name === "Framework"
+    ),
+    true
+  );
 });

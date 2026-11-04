@@ -192,5 +192,5 @@ class DesktopMigrationTest(unittest.TestCase):
 			)
 		)
 		self.assertEqual(layouts["custom"]["layout"], saved["custom"])
-		self.assertEqual(boot["desktop_icons"], icons[:-1])
+		self.assertEqual(boot["desktop_icons"], [icon for icon in icons[:-1] if icon["name"] != "CRM"])
 		self.assertIs(boot["app_data"], apps)

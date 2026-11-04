@@ -117,3 +117,12 @@ class AboutDataTest(unittest.TestCase):
 		)
 		self.framework.get_hooks.assert_not_called()
 		self.framework.get_attr.assert_not_called()
+
+	def test_standalone_crm_inventory_remains_dynamic_and_owned_by_crm(self):
+		self.installed.append("crm")
+		self.titles["crm"] = "Frappe CRM"
+		self.versions["crm"] = "1.92.0"
+		data = get_about_data()
+		self.assertIn({"title": "Frappe CRM", "version": "1.92.0"}, data["applications"])
+		self.assertEqual(data["product_version"], "16.37.0")
+		self.assertEqual(self.framework.db.mock_calls, [])

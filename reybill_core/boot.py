@@ -14,15 +14,18 @@ from reybill_core.branding import (
 	SUPPORT_URL,
 )
 from reybill_core.desktop import filter_desktop_launchers
+from reybill_core.navigation import LEGACY_CRM, filter_navigation
 
 
 def extend_bootinfo(bootinfo):
 	if "desktop_icons" in bootinfo:
 		bootinfo["desktop_icons"] = filter_desktop_launchers(bootinfo["desktop_icons"])
+	filter_navigation(bootinfo)
 	# Frappe's captions use __(), while routing continues to use the original labels.
 	# Copy the dictionary: translation data may be shared with the framework cache.
 	bootinfo["__messages"] = {**bootinfo.get("__messages", {}), **DESKTOP_LABELS}
 	bootinfo["reybill_branding"] = {
+		"legacy_workspace": deepcopy(LEGACY_CRM),
 		"excluded_desktop_launchers": [
 			{"app": app, "name": name} for app, name in EXCLUDED_DESKTOP_LAUNCHERS
 		],

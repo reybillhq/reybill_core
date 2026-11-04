@@ -70,8 +70,11 @@ class DesktopLauncherTest(unittest.TestCase):
 			framework.get_attr.side_effect = lambda path: versions[path.removesuffix(".__version__")]
 			extend_bootinfo(boot)
 			self.assertEqual(framework.db.mock_calls, [])
-		self.assertEqual(boot["desktop_icons"], before[1:])
-		self.assertEqual([icon["name"] for icon in boot["desktop_icons"]], list(DESKTOP_ORDER))
+		self.assertEqual(boot["desktop_icons"], [icon for icon in before[1:] if icon["name"] != "CRM"])
+		self.assertEqual(
+			[icon["name"] for icon in boot["desktop_icons"]],
+			[name for name in DESKTOP_ORDER if name != "CRM"],
+		)
 		self.assertEqual(icons, before)
 		self.assertIs(boot["app_data"], apps)
 		self.assertIs(boot["versions"], versions)
@@ -90,7 +93,7 @@ class DesktopLauncherTest(unittest.TestCase):
 		saved = json.dumps(icons)
 		parsed = json.loads(saved)
 		filtered = filter_desktop_launchers(parsed)
-		self.assertEqual(filtered, [icon for icon in icons if icon["name"] != "ReyBill Core"])
+		self.assertEqual(filtered, [icon for icon in icons if icon["name"] not in ("ReyBill Core", "CRM")])
 		self.assertEqual(json.dumps(parsed), saved)
 		self.assertEqual(parsed[4], icons[4])
 		self.assertEqual(filter_desktop_launchers(filtered), filtered)
@@ -134,7 +137,10 @@ class DesktopLauncherTest(unittest.TestCase):
 				self.assertEqual(context["boot"], first)
 		self.assertEqual(original, before)
 		self.assertEqual(context["boot"]["other_app"], "kept")
-		self.assertEqual(context["boot"]["desktop_icons"], before["desktop_icons"][:-1])
+		self.assertEqual(
+			context["boot"]["desktop_icons"],
+			[icon for icon in before["desktop_icons"][:-1] if icon["name"] != "CRM"],
+		)
 
 	def test_native_installation_requires_registration_and_current_core_has_none(self):
 		path = Path(__file__).resolve().parents[2] / "frappe/frappe/desk/doctype/desktop_icon/desktop_icon.py"
