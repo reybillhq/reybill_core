@@ -2,6 +2,19 @@
 
 Audit date: 2026-10-04. Site: `reybill.localhost`. Installed source: Frappe 16.36.1 and ERPNext 16.37.0.
 
+## 2026-11-04 v1.3.2 addendum — CORE-008–011
+
+The site now also has standalone `crm` 1.92.0. The **historical** statement below
+that no separate CRM app is installed describes the original audit only.
+[CRM_INTEGRATION_AUDIT.md](CRM_INTEGRATION_AUDIT.md) inventories its Desktop,
+registry, workspace, frontend, About, Help, PWA and logo identities and assigns
+future branding ownership to the separate ReyBill Sales project. Core does not
+rebrand that application here. The Core v1.3.2 release suppresses only upstream
+update-announcement RPCs and hides the verified ERPNext legacy CRM from navigation
+without rewriting saved layouts or settings. Authenticated acceptance remains
+pending where not independently verified; GitHub publication does not approve
+general customer production deployment.
+
 ## v1.0.0 release addendum
 
 The approved current base reports **ReyBill Core 1.0.0** in the ReyBill-owned

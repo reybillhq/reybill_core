@@ -16,6 +16,11 @@ setup_wizard_requires = "/assets/reybill_core/js/setup_wizard_branding.js"
 update_website_context = "reybill_core.website.update_website_context"
 after_install = "reybill_core.setup.apply_branding"
 after_migrate = "reybill_core.setup.apply_branding"
+# Official request-dispatch hooks: no setting writes or background-check changes.
+override_whitelisted_methods = {
+	"frappe.utils.change_log.show_update_popup": "reybill_core.update_policy.show_update_popup",
+	"frappe.desk.desktop.get_workspaces": "reybill_core.navigation.get_workspaces",
+}
 web_include_css = ["/assets/reybill_core/css/login_branding.css"]
 app_include_css = [
 	branding_asset_url("css/desk_navbar_logo.css"),
@@ -25,6 +30,7 @@ app_include_css = [
 jinja = {"methods": ["reybill_core.website.get_splash_config"]}
 app_include_js = [
 	branding_asset_url("js/about.js"),
+	branding_asset_url("js/navigation.js"),
 	"/assets/reybill_core/js/desk_branding.js",
 	"/assets/reybill_core/js/desktop_logo.js",
 	branding_asset_url("js/module_icons.js"),

@@ -46,7 +46,7 @@ WEBSITE_BRANDING = {
 SYSTEM_BRANDING = {"app_name": PRODUCT_NAME}
 
 # Native Desktop Icon names, never customer-facing translations or routes.
-EXCLUDED_DESKTOP_LAUNCHERS = (("reybill_core", "ReyBill Core"),)
+EXCLUDED_DESKTOP_LAUNCHERS = (("reybill_core", "ReyBill Core"), ("erpnext", "CRM"))
 
 DESKTOP_ORDER = (
 	"Framework",
