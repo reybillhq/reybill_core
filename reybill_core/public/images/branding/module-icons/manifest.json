@@ -1,0 +1,251 @@
+{
+	"name": "ReyBill icon system 2026",
+	"version": "2026.12.06",
+	"style": "Two-layer tonal glyph on a lit burgundy squircle tile (#9A1D5A -> #74003A -> #52002A), white front layer with drop shadow, 30% white back layer.",
+	"viewBox": "0 0 512 512",
+	"source": "reybill-icons-2026.zip (svg/ and sprite/ only; PNG renditions and alternatives are not shipped)",
+	"sprite": {
+		"svg": "sprite/reybill-icons.svg",
+		"sha256": "1b25b45d65a2723871489756c8f2dc4609dc6a9e4be71efa180f33353b4259dd"
+	},
+	"icons": [
+		{
+			"label": "ReyBill Work",
+			"slug": "reybill-work",
+			"group": "Desk apps",
+			"svg": "desk-apps/reybill-work.svg",
+			"sha256": "32f75f1c0c29848d4a5723c06ce1a651dd4710fec8b1443544d200ec757b169b"
+		},
+		{
+			"label": "ReyBill CRM",
+			"slug": "reybill-crm",
+			"group": "Desk apps",
+			"svg": "desk-apps/reybill-crm.svg",
+			"sha256": "fc606037313373951f0d166d7cfcedb2cc290fd0d46ad4177b7efc5a0d2d9571"
+		},
+		{
+			"label": "Home",
+			"slug": "home",
+			"group": "Desk apps",
+			"svg": "desk-apps/home.svg",
+			"sha256": "da513d89f92fce19b1827390eda39de3c02672226e9344095cebfbcca4c0f7ae"
+		},
+		{
+			"label": "Organization",
+			"slug": "organization",
+			"group": "Desk apps",
+			"svg": "desk-apps/organization.svg",
+			"sha256": "f4691a339d233fce47eb239c287c6eaac91012c593871386134b2fe08abc3595"
+		},
+		{
+			"label": "Accounting",
+			"slug": "accounting",
+			"group": "Desk apps",
+			"svg": "desk-apps/accounting.svg",
+			"sha256": "1e2a9d32ea2c257a644745c00d32c1f31129f5dfaf0f63b4f8c2770fc90ce4a9"
+		},
+		{
+			"label": "Assets",
+			"slug": "assets",
+			"group": "Desk apps",
+			"svg": "desk-apps/assets.svg",
+			"sha256": "3407bbde9238de5efd03eff5e1335f2e5596d756136bae82cea4e92a38b88007"
+		},
+		{
+			"label": "Buying",
+			"slug": "buying",
+			"group": "Desk apps",
+			"svg": "desk-apps/buying.svg",
+			"sha256": "3f51757e11faf9aac5ab27de9b049743ee72f0bb79d20ebd0a7d62b1c3f79ca6"
+		},
+		{
+			"label": "Manufacturing",
+			"slug": "manufacturing",
+			"group": "Desk apps",
+			"svg": "desk-apps/manufacturing.svg",
+			"sha256": "226defdc636371bdd68197a7086606023816263b7cd9c63c8f0e98825b25aff6"
+		},
+		{
+			"label": "Projects",
+			"slug": "projects",
+			"group": "Desk apps",
+			"svg": "desk-apps/projects.svg",
+			"sha256": "5f17360ccf57fed7c54c59ff120353464dfc8224cf1ac4f1276106269be07e65"
+		},
+		{
+			"label": "Quality",
+			"slug": "quality",
+			"group": "Desk apps",
+			"svg": "desk-apps/quality.svg",
+			"sha256": "6a3e6cc172abbacc729fcbf79e629da5b82bf2cad2c4e35e14554e5b021ada87"
+		},
+		{
+			"label": "Selling",
+			"slug": "selling",
+			"group": "Desk apps",
+			"svg": "desk-apps/selling.svg",
+			"sha256": "9d516f6ec563f135d689230692223b9edabcdc95add6f746fdf4e40abd889743"
+		},
+		{
+			"label": "Stock",
+			"slug": "stock",
+			"group": "Desk apps",
+			"svg": "desk-apps/stock.svg",
+			"sha256": "c3d1c47b5ea77249f7027a4cdd75e4386a622964acada6b5e2196c57adc33c46"
+		},
+		{
+			"label": "Support",
+			"slug": "support",
+			"group": "Desk apps",
+			"svg": "desk-apps/support.svg",
+			"sha256": "826835fd51be5bcf520f66e5d7bdd563b8e8c69c4cca8c891196165e13e975a5"
+		},
+		{
+			"label": "Subcontracting",
+			"slug": "subcontracting",
+			"group": "Desk apps",
+			"svg": "desk-apps/subcontracting.svg",
+			"sha256": "c8a26930859d159cadc09b44e4f6fbbc8530784270fa705ffda811bd97634c4c"
+		},
+		{
+			"label": "ReyBill Settings",
+			"slug": "reybill-settings",
+			"group": "Desk apps",
+			"svg": "desk-apps/reybill-settings.svg",
+			"sha256": "ba282620c2e23752471baa5b03686f45e9eefe6d04f5762cb98ab2a107263384"
+		},
+		{
+			"label": "Invoicing",
+			"slug": "invoicing",
+			"group": "Accounting workspace",
+			"svg": "accounting-workspace/invoicing.svg",
+			"sha256": "8cd760403f913bf01c4e8c1a991e8e045f6d2924fc39475b66f042a30c6ddc5f"
+		},
+		{
+			"label": "Payments",
+			"slug": "payments",
+			"group": "Accounting workspace",
+			"svg": "accounting-workspace/payments.svg",
+			"sha256": "f092624a464eb3d0ad0ea0ddf7cb4a918eb9dfb5dfb92e9309a186c8da23d482"
+		},
+		{
+			"label": "Financial Reports",
+			"slug": "financial-reports",
+			"group": "Accounting workspace",
+			"svg": "accounting-workspace/financial-reports.svg",
+			"sha256": "c0cba056e60e9b684f43ed5a35e692805cd5c402a74487366c4f4e81d2b1ad99"
+		},
+		{
+			"label": "Accounts Setup",
+			"slug": "accounts-setup",
+			"group": "Accounting workspace",
+			"svg": "accounting-workspace/accounts-setup.svg",
+			"sha256": "24cbf0f0be5f1e0bc7ec9da18c2728632c841ff78dde64013de7a8caa187a4c8"
+		},
+		{
+			"label": "Taxes",
+			"slug": "taxes",
+			"group": "Accounting workspace",
+			"svg": "accounting-workspace/taxes.svg",
+			"sha256": "6181ad743cf5e4f549b34930730f0dcbe6667f56f0c6ff1271e7f2854d52fdeb"
+		},
+		{
+			"label": "Banking",
+			"slug": "banking",
+			"group": "Accounting workspace",
+			"svg": "accounting-workspace/banking.svg",
+			"sha256": "71e200949faf371ec881d3054eda64b0b322fb729d6e0014155a76daf83bb594"
+		},
+		{
+			"label": "Budget",
+			"slug": "budget",
+			"group": "Accounting workspace",
+			"svg": "accounting-workspace/budget.svg",
+			"sha256": "f958d295d5251bb307f2afe97368836d535a6093a85e707ca6621576acfefc81"
+		},
+		{
+			"label": "Share Management",
+			"slug": "share-management",
+			"group": "Accounting workspace",
+			"svg": "accounting-workspace/share-management.svg",
+			"sha256": "cd4aec89dea3f7b3cf6769cd19c6a555cb837ea8e9a9f051ccde5097f9cc1a1a"
+		},
+		{
+			"label": "Subscription",
+			"slug": "subscription",
+			"group": "Accounting workspace",
+			"svg": "accounting-workspace/subscription.svg",
+			"sha256": "325140b5f9b6d9561130e5584028018d20d341bbf4456ff9a28909e8b9e81090"
+		},
+		{
+			"label": "Automation",
+			"slug": "automation",
+			"group": "ReyBill Work workspace",
+			"svg": "reybill-work-workspace/automation.svg",
+			"sha256": "ce7d983a91de4bb7a701ab4e94ff3798b71345b756164e6cd2f1775846472710"
+		},
+		{
+			"label": "Build",
+			"slug": "build",
+			"group": "ReyBill Work workspace",
+			"svg": "reybill-work-workspace/build.svg",
+			"sha256": "e8c00a16c8bc8abd4440440ed0611094c1f100b12865403a6f0f437a6d1aa73c"
+		},
+		{
+			"label": "Data",
+			"slug": "data",
+			"group": "ReyBill Work workspace",
+			"svg": "reybill-work-workspace/data.svg",
+			"sha256": "38e795b85bf4cb70906e0c50376fbbf0f7895f404fdc7480f393b9478ae8cf26"
+		},
+		{
+			"label": "Email",
+			"slug": "email",
+			"group": "ReyBill Work workspace",
+			"svg": "reybill-work-workspace/email.svg",
+			"sha256": "d626781783e73974402723d1df1aace3f9a0e7d4ae4ece3c1c78dc4081fa9669"
+		},
+		{
+			"label": "Integrations",
+			"slug": "integrations",
+			"group": "ReyBill Work workspace",
+			"svg": "reybill-work-workspace/integrations.svg",
+			"sha256": "565cf276ab0dbe4a9f8a9f5e4450ea7eee113a3d17cccd4fe9a2ac2a568cfd9a"
+		},
+		{
+			"label": "Printing",
+			"slug": "printing",
+			"group": "ReyBill Work workspace",
+			"svg": "reybill-work-workspace/printing.svg",
+			"sha256": "61350c9acf0aafb63ac5775526e049651730176b6ba686e70483651c6b1a227b"
+		},
+		{
+			"label": "System",
+			"slug": "system",
+			"group": "ReyBill Work workspace",
+			"svg": "reybill-work-workspace/system.svg",
+			"sha256": "aec288de205d2b3c7fc0e484da0cc39cfec466506801dbd47a0b5412ad55187e"
+		},
+		{
+			"label": "Users",
+			"slug": "users",
+			"group": "ReyBill Work workspace",
+			"svg": "reybill-work-workspace/users.svg",
+			"sha256": "782acf5ee500013aad19a04e47e22ffb1dfc2c5ff1219750d6a379afa582ab9d"
+		},
+		{
+			"label": "Website",
+			"slug": "website",
+			"group": "ReyBill Work workspace",
+			"svg": "reybill-work-workspace/website.svg",
+			"sha256": "32ddefcb0855ac886a814c29670307a4774b3394978322417b5e47b7280b37bc"
+		},
+		{
+			"label": "ReyBill E-Invoicing",
+			"slug": "reybill-e-invoicing",
+			"group": "Desk apps",
+			"svg": "desk-apps/reybill-e-invoicing.svg",
+			"sha256": "07805ca5807070b5d7c77ceda199c6f51b1d678595baa053f0f3654359f3ee53"
+		}
+	]
+}

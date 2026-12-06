@@ -173,13 +173,16 @@ def validate(args):
 		results["removed_brand_and_workspace_native"] = True
 		page.locator(".edit-mode-buttons .discard").click()
 		results["asset_hashes"] = {}
-		for asset in sorted(Path("reybill_core/public/images/branding/module-icons").glob("*.png")):
-			url = branding_asset_url("images/branding/module-icons/" + asset.name)
+		icon_dir = Path("reybill_core/public/images/branding/module-icons")
+		for asset in sorted(
+			p for p in icon_dir.rglob("*") if p.suffix in (".svg", ".png") and "sprite" not in p.parts
+		):
+			url = branding_asset_url("images/branding/module-icons/" + asset.relative_to(icon_dir).as_posix())
 			response = page.request.get(args.url + url)
 			assert response.status == 200
 			expected = hashlib.sha256(asset.read_bytes()).hexdigest()
 			assert hashlib.sha256(response.body()).hexdigest() == expected
-			results["asset_hashes"][asset.name] = expected
+			results["asset_hashes"][asset.relative_to(icon_dir).as_posix()] = expected
 		assert not results.get("blocked_existing_layout_writes"), results
 		admin.close()
 
