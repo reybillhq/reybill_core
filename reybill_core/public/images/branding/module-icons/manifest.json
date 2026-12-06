@@ -6,7 +6,7 @@
 	"source": "reybill-icons-2026.zip (svg/ and sprite/ only; PNG renditions and alternatives are not shipped)",
 	"sprite": {
 		"svg": "sprite/reybill-icons.svg",
-		"sha256": "1b25b45d65a2723871489756c8f2dc4609dc6a9e4be71efa180f33353b4259dd"
+		"sha256": "eb662bd638688575b92decf8cf2759473565aa54b56b31f00b763cb434e3118c"
 	},
 	"icons": [
 		{
@@ -42,7 +42,8 @@
 			"slug": "accounting",
 			"group": "Desk apps",
 			"svg": "desk-apps/accounting.svg",
-			"sha256": "1e2a9d32ea2c257a644745c00d32c1f31129f5dfaf0f63b4f8c2770fc90ce4a9"
+			"sha256": "cca84121e02c9f899d9595064f947fb3f636a3099b6d4f88ebd5dcaa256a687f",
+			"revision": "2026-12 T-account (reybill-icons-3-new)"
 		},
 		{
 			"label": "Assets",
