@@ -1,103 +1,131 @@
-# ReyBill module icons
+# ReyBill module icons: icon system 2026
 
-Implemented on `develop` after the frozen v1.0.0 baseline. App version and historical release tags remain unchanged; the icon milestone is a new commit on `develop`.
+ReyBill Core replaces the Frappe v16 Desk module icons with ReyBill artwork. It does this **without changing Frappe or ERPNext source, database records, routes, app identities or saved layouts**. This page describes the icon set shipped since **v1.4.0**.
 
-## Source and immutable inventory
+## At a glance
 
-Read-only approved source: `/home/frappe/reybill-icon-import/`.
-Production copies: `reybill_core/public/images/branding/module-icons/`.
-The original 23 imports and the newly supplied Home PNG keep their exact incoming filenames and SHA-256 hashes. No artwork was redrawn, cropped, recolored, optimized, converted or re-encoded. PNG canvases, transparent margins and glyph scales are preserved.
+| | |
+|---|---|
+| Artwork | ReyBill icon system 2026: 34 production icons, SVG master files (512 × 512 viewBox) |
+| Location | `reybill_core/public/images/branding/module-icons/` |
+| Single source of truth | `MODULE_ICONS` in `reybill_core/branding.py` |
+| Delivery | `frappe.boot.reybill_branding.module_icons`, applied by `public/js/module_icons.js` |
+| Cache busting | Every URL carries `?v=<app version>&h=<12-char SHA-256 of the file>` |
+| Migration needed | No. Updating the code, then `bench build --app reybill_core`, then a restart is enough. |
+| Contract test | `tests/test_module_icon_set.py` |
 
-Every supplied file is `.png`, **RGBA**, with an alpha channel containing transparent pixels (alpha range 0–255). Financial Reports is 1024 × 1024; the other 23 supplied PNGs are 1254 × 1254. The additionally composed Accounting PNG is 512 × 512. The initial 23-file inventory, including byte sizes and full hashes, is [import-inventory.json](validation/module-icons/import-inventory.json). Home and the derived Accounting composite are documented in [asset-provenance.json](validation/home-accounting/asset-provenance.json).
+## Folder layout
 
-| Production/import filename | Dimensions | Bytes | Stable Desktop Icon name → intended surface |
-| --- | --- | ---: | --- |
-| `reybill-icon-accounts-setup.png` | 1254 × 1254 | 793,442 | Accounts Setup |
-| `reybill-icon-home.png` | 1254 × 1254 | 105,743 | Home |
-| `reybill-icon-accounting.png` | 512 × 512 | 42,500 | Accounting (dedicated composite) |
-| `reybill-icon-assets.png` | 1254 × 1254 | 61,703 | Assets |
-| `reybill-icon-banking.png` | 1254 × 1254 | 56,925 | Banking |
-| `reybill-icon-budget.png` | 1254 × 1254 | 646,702 | Budget |
-| `reybill-icon-buying.png` | 1254 × 1254 | 72,720 | Buying |
-| `reybill-icon-crm.png` | 1254 × 1254 | 72,414 | CRM |
-| `reybill-icon-financial-reports.png` | 1024 × 1024 | 51,402 | Financial Reports |
-| `reybill-icon-invoicing.png` | 1254 × 1254 | 68,568 | Invoicing |
-| `reybill-icon-manufacturing.png` | 1254 × 1254 | 64,887 | Manufacturing |
-| `reybill-icon-organization.png` | 1254 × 1254 | 63,572 | Organization |
-| `reybill-icon-payments.png` | 1254 × 1254 | 65,178 | Payments |
-| `reybill-icon-projects.png` | 1254 × 1254 | 64,295 | Projects |
-| `reybill-icon-quality.png` | 1254 × 1254 | 72,482 | Quality |
-| `reybill-icon-reybill.png` | 1254 × 1254 | 63,375 | ERPNext (removed ReyBill application tile) |
-| `reybill-icon-selling.png` | 1254 × 1254 | 64,323 | Selling |
-| `reybill-icon-settings.png` | 1254 × 1254 | 79,551 | ERPNext Settings (ReyBill Settings) |
-| `reybill-icon-share-management.png` | 1254 × 1254 | 62,848 | Share Management |
-| `reybill-icon-stock.png` | 1254 × 1254 | 62,294 | Stock |
-| `reybill-icon-subcontracting.png` | 1254 × 1254 | 73,216 | Subcontracting |
-| `reybill-icon-subscription.png` | 1254 × 1254 | 60,811 | Subscription |
-| `reybill-icon-support.png` | 1254 × 1254 | 69,497 | Support |
-| `reybill-icon-taxes.png` | 1254 × 1254 | 71,950 | Taxes |
-| `reybill-icon-work.png` | 1254 × 1254 | 73,669 | Framework (ReyBill Work) |
+```text
+module-icons/
+├── desk-apps/                 16 Desk app tiles (incl. ReyBill E-Invoicing)
+├── accounting-workspace/       9 Accounting folder entries
+├── reybill-work-workspace/     9 ReyBill Work (Framework) folder entries
+├── sprite/reybill-icons.svg   all 34 icons as <symbol id="icon-reybill-<slug>">
+├── manifest.json              label, slug, group, path and SHA-256 of every shipped icon
+└── reybill-icon-reybill.png   legacy artwork of the hidden ReyBill launcher (not in the 2026 set)
+```
 
-Home now uses the newly supplied `reybill-icon-home.png`, copied without any byte changes. Workspace/My Workspaces retains its native artwork/action. The removed Desktop Icon internally named `ERPNext` remains removed and now displays `reybill-icon-reybill.png` through the same presentation-only map. Its original database/layout `logo_url` and technical identity remain untouched; the old `images/branding/Reybill_desk_icon.png` is retained.
+- The SVGs are copied **byte-for-byte** from the approved pack (`reybill-icons-2026.zip`). `manifest.json` stores each file's SHA-256, and the contract test fails if a file differs.
+- Every SVG is self-contained: no scripts and no external references. Gradient and filter IDs are unique per icon (`rb-<slug>-…`), so several icons can sit inline on one page.
+- **Not shipped:** the pack's PNG renditions (16–1024 px), because no Desk surface needs a raster image, and the two *alternative* E-Invoicing directions, which are marked "do not ship".
+- **Do not recolor the SVGs.** The burgundy tile (#9A1D5A → #74003A → #52002A) is part of the brand.
 
-## Existing implementation audit and mechanism
+## Mapping
 
-The existing `branding.py` owns branding URLs, label maps, canonical order and the removed ReyBill icon. `boot.py` supplies presentation metadata; existing JS adapts menu/sidebar labels and the theme-aware navbar logo. No previous per-module artwork map existed. `desktop.py` and `setup.py` contain the existing persisted order/setup logic; neither file is changed or invoked by this task.
+`MODULE_ICONS` is keyed by the original **Desktop Icon document name**. That name never changes with translation or relabeling. "ReyBill Work" and "ReyBill Settings" are only display labels for `Framework` and `ERPNext Settings`.
 
-New `MODULE_ICONS` in `reybill_core/branding.py` is the **single** map, keyed by original Desktop Icon document names. The map is copied into `frappe.boot.reybill_branding.module_icons`; native boot icon records, routes, app IDs and saved layouts are not changed. The native lookup receives untranslated canonical labels and resolves them to the record's stable `name`, which selects the map; translated visible text is not a selector.
+### Desk apps
 
-Hooks load the app-owned `public/js/module_icons.js` and `public/css/module_icons.css` through the existing `branding_asset_url()` constructor. All production URLs begin `/assets/reybill_core/images/branding/module-icons/` and carry both `v=<app version>` and `h=<12-character SHA-256>`. Changed asset bytes invalidate their URL even before a version bump. No new caching system or global cache policy is introduced.
+| Desktop Icon name | Label shown | Icon |
+|---|---|---|
+| `Framework` | ReyBill Work | `desk-apps/reybill-work.svg` |
+| `Frappe CRM` | ReyBill CRM | `desk-apps/reybill-crm.svg` |
+| `CRM` | CRM (ERPNext CRM workspace) | `desk-apps/reybill-crm.svg` |
+| `Home` | Home | `desk-apps/home.svg` |
+| `Organization` | Organization | `desk-apps/organization.svg` |
+| `Accounting` | Accounting (folder) | `desk-apps/accounting.svg` |
+| `Assets` | Assets | `desk-apps/assets.svg` |
+| `Buying` | Buying | `desk-apps/buying.svg` |
+| `Manufacturing` | Manufacturing | `desk-apps/manufacturing.svg` |
+| `Projects` | Projects | `desk-apps/projects.svg` |
+| `Quality` | Quality | `desk-apps/quality.svg` |
+| `Selling` | Selling | `desk-apps/selling.svg` |
+| `Stock` | Stock | `desk-apps/stock.svg` |
+| `Support` | Support | `desk-apps/support.svg` |
+| `Subcontracting` | Subcontracting | `desk-apps/subcontracting.svg` |
+| `ERPNext Settings` | ReyBill Settings | `desk-apps/reybill-settings.svg` |
+| `E-Invoicing` | E-Invoicing (eu_einvoice) | `desk-apps/reybill-e-invoicing.svg` |
+| `ERPNext` | hidden ReyBill launcher | `reybill-icon-reybill.png` (legacy, unchanged) |
 
-The installed v16 source has no dedicated per-module icon override hook. The scoped client adapter extends its native icon-rendering functions:
+### Accounting workspace
 
-1. `frappe.utils.get_desktop_icon()` returns the approved URL for a confidently resolved mapped record; unmatched records delegate to the original lookup with its arguments, receiver and result preserved. Native Desktop images, sidebar headers and the native Workspace switcher consume this same lookup.
-2. The native `desktop_screen` event supplies real Desktop Icon objects. A guarded post-render wrapper calls `DesktopIcon.render_folder_thumbnail()` normally, then changes only a mapped object's direct `.icon-container` artwork. This keeps Accounting as a functional native Folder while presenting its dedicated composite asset. The same native class builds folder modal, new and edit-mode tiles.
-3. Native `Workspace.show_page()` is followed only for a mapped actual Workspace name with an existing `.workspace-icon` slot. No new icon slots or cards are created. Neither tested Accounting Workspace renders such a slot in this installed build; their actual sidebar headers are mapped instead.
+| Desktop Icon name | Icon |
+|---|---|
+| `Invoicing` | `accounting-workspace/invoicing.svg` |
+| `Payments` | `accounting-workspace/payments.svg` |
+| `Financial Reports` | `accounting-workspace/financial-reports.svg` |
+| `Accounts Setup` | `accounting-workspace/accounts-setup.svg` |
+| `Taxes` | `accounting-workspace/taxes.svg` |
+| `Banking` | `accounting-workspace/banking.svg` |
+| `Budget` | `accounting-workspace/budget.svg` |
+| `Share Management` | `accounting-workspace/share-management.svg` |
+| `Subscription` | `accounting-workspace/subscription.svg` |
 
-Each adapter installs once and preserves original navigation handlers, return values, technical identifiers, roles, permissions and order. There are no observers, polling loops, global string replacement or layout persistence writes. These narrow v16 function adapters should be revalidated when upstream rendering changes; the contract test covers fallback, repeated installation, folder behavior and stable names with translated labels.
+### ReyBill Work workspace
 
-The CSS applies only to mapped ReyBill module image containers. Their native background, shadow, padding and clipping treatment are neutralized; the PNG supplies its own approved tile. Native rendering boxes and surrounding layout remain unchanged. Images use `object-fit: contain` and no filter in both themes. Sidebar/menu image rules select only the owned module-icon asset prefix; toolbar, form, report, notification and unmapped system icons are untouched.
+| Desktop Icon name | Icon |
+|---|---|
+| `Automation` | `reybill-work-workspace/automation.svg` |
+| `Build` | `reybill-work-workspace/build.svg` |
+| `Data` | `reybill-work-workspace/data.svg` |
+| `Email` | `reybill-work-workspace/email.svg` |
+| `Integrations` | `reybill-work-workspace/integrations.svg` |
+| `Printing` | `reybill-work-workspace/printing.svg` |
+| `System` | `reybill-work-workspace/system.svg` |
+| `Users` | `reybill-work-workspace/users.svg` |
+| `Website` | `reybill-work-workspace/website.svg` |
 
-## Accounting surfaces
+### Intentionally not mapped
 
-All nine children under native Folder `Accounting` are `Desktop Icon` links targeting their same-named `Workspace Sidebar`, owned technically by `erpnext`:
+These launchers keep the icon their own app ships:
 
-| Internal name | Approved PNG suffix | Applied surface |
-| --- | --- | --- |
-| Accounts Setup | `accounts-setup` | Accounting modal tile; native sidebar header/switcher entry |
-| Banking | `banking` | Accounting modal tile; native sidebar header/switcher entry |
-| Budget | `budget` | Accounting modal tile; native sidebar header/switcher entry |
-| Financial Reports | `financial-reports` | Accounting modal tile; native sidebar header/switcher entry |
-| Invoicing | `invoicing` | Accounting modal tile; native sidebar header/switcher entry |
-| Payments | `payments` | Accounting modal tile; native sidebar header/switcher entry |
-| Share Management | `share-management` | Accounting modal tile; native sidebar header/switcher entry |
-| Subscription | `subscription` | Accounting modal tile; native sidebar header/switcher entry |
-| Taxes | `taxes` | Accounting modal tile; native sidebar header/switcher entry |
+- **ReyBill AI** (`reybill_ai`)
+- **Reybill Equipment Tracker**, the "Rental" icon. The 2026 brief says Rental keeps its current icon.
+- **My Workspaces** (Frappe)
 
-Only Financial Reports and Invoicing also have same-named actual `Workspace` documents. Other children have valid sidebars without a same-named Workspace document. Text-only Accounting/Invoicing link-card groups have no original icon slot and remain text-only. Matching words in field labels, reports, DocTypes or business data are never used as icon targets. The native record evidence is [native-surfaces.json](validation/module-icons/native-surfaces.json).
+## How the icons reach the screen
 
-## Adding another approved icon
+1. `branding.py` builds each URL with `branding_asset_url()`. A new release or changed file bytes produce a new URL, so browsers never keep stale artwork.
+2. `boot.py` copies the map into `frappe.boot.reybill_branding.module_icons`.
+3. `module_icons.js` wraps three native functions, and only for names in the map:
+   - `frappe.utils.get_desktop_icon()`: sidebar headers and the Workspaces menu
+   - a guarded wrapper on `DesktopIcon.render_folder_thumbnail()`: Desktop tiles, including folder tiles and the add/edit modal
+   - `Workspace.show_page()`: the workspace header icon, when that workspace is in the map
 
-Copy the approved source bytes into the production folder using `reybill-icon-<module>.png`. Identify the existing stable Desktop Icon name (and actual Workspace if applicable), then add only that entry to `MODULE_ICONS` using `branding_asset_url()`. Do not rename a module, create a Workspace, edit upstream source or redesign the artwork to manufacture a target. Run the contract tests and browser checks for the real surface. No migration is required for this presentation-only implementation.
+   Unmapped names stay native. Nothing is observed, polled or replaced globally.
+4. `module_icons.css` makes the tile container transparent and fits the artwork with `object-fit: contain`. It applies to light and dark themes and never adds filters. Sidebar rules match any image under `/module-icons/`, subfolders included.
 
-## Validation
+**Accounting change:** since v1.4.0, the Accounting folder tile uses the Accounting icon from the 2026 set. The earlier 512 px composite of four child icons (`reybill-icon-accounting.png`, `scripts/build_accounting_icon.py`) was removed with the other v1.3 PNGs.
 
-See [validation notes](validation/module-icons/README.md). Tests include default and customized Desktop rendering, both themes, five viewport widths, all Accounting modal icons, native child navigation, route return, reload and native Reset **only on a disposable copied layout**. Existing user layouts are never reset or saved by this task.
+## Adding or replacing an icon
 
-Frappe/ERPNext source and existing official branding assets match their captured baselines. Standard-record and saved-layout comparisons are reported separately in the validation notes; an earlier Administrator save/deletion discrepancy is recorded without reconstructing or overwriting current user state. The later read-only correction fingerprints all match. `desktop.py`, `setup.py`, the navbar CSS and `__init__.py` remain unchanged. Cache was cleared; no asset bundling or migration was needed for these directly served CSS/JS/PNG files.
+1. Get the approved SVG from design. Don't redraw, crop, recolor or optimize it.
+2. Copy it into the right group folder, and add or update its entry in `manifest.json` (label, slug, group, path, SHA-256). If it should also be in the sprite, update `sprite/reybill-icons.svg`.
+3. Find the **Desktop Icon document name**: Desk → Desktop Icon list, or `frappe.get_all("Desktop Icon", fields=["name", "label"])`. Never use a translated label.
+4. Add one line to `MODULE_ICONS`, and the same pair to `EXPECTED` in `tests/test_module_icon_set.py`.
+5. Run the tests, then `bench build --app reybill_core`, clear the cache and restart. No migration is needed.
 
-## Targeted Home / Accounting correction
+## Verification
 
-`Home` maps to `reybill-icon-home.png`. `Accounting` now maps to `reybill-icon-accounting.png`, never to Accounts Setup. The Accounts Setup child mapping is unchanged. No JS/CSS adapter or layout/order behavior was refactored.
+- **Fast (no bench):**
+  ```bash
+  cd tests && python -m unittest test_module_icon_set
+  ```
+  This checks the map against the agreed rollout, that every file exists and every URL is versioned, the manifest hashes, that no alternatives are shipped, that unmapped launchers stay unmapped, that the SVGs are self-contained with unique IDs, and that the sprite is complete.
+- **Server:** every `MODULE_ICONS` URL must return HTTP 200 with an `image/*` content type (see [validation/v1.4.0](validation/v1.4.0/README.md)).
+- **Browser:** `tests/validate_module_icons.py` and `tests/validate_home_accounting.py` (Playwright, run with a protected temporary session, never Reset on a real user's layout). They compare the served bytes with the shipped files.
 
-The native folder renderer creates all nine children, sorted by `idx` (canonical label breaks ties). At 1440px the inherited six-column grid is clipped by its folder: fully visible positions are Invoicing (index 0) / Payments (1), then Budget (6) / Share Management (7). At 390px native CSS uses two columns and instead exposes indices 0–3. The dedicated asset intentionally preserves the **observed desktop** four consistently at every width. This responsive discrepancy and exact native bounds are recorded in [native-accounting-geometry.json](validation/home-accounting/native-accounting-geometry.json).
+## Rollback
 
-The offline script `scripts/build_accounting_icon.py` composes a genuine PNG from the four supplied raster glyphs; it does not trace them or wrap raster data in SVG. It isolates existing foreground coverage, retains opaque source colors/geometry, and reuses the official Work tile frame/alpha without modifying any source file. There is one parent frame, with no four nested module-tile backgrounds. At a 512px canvas the visible outer tile is 440px with a 36px margin. Native 16/54 image-box proportions and measured 20.09375/54 cell pitch are preserved, centered within that family tile. Pillow is an offline composition tool only; no frontend/runtime dependency was added.
-
-[Correction validation](validation/home-accounting/README.md) is strictly read-only: all native layout Save/Reset endpoints were blocked in the test browser. No Reset, migration, layout reconstruction or saved-layout write was performed. Fresh before/after fingerprints are compared independently of the earlier module-task layout discrepancy.
-
-## Removed ReyBill application tile correction
-
-`MODULE_ICONS["ERPNext"]` selects the existing approved `reybill-icon-reybill.png`, using the existing release/content-hash URL constructor. The native edit pane uses the same Desktop Icon class and adapter as the active grid; no extra adapter or JS/CSS change is needed. ReyBill Work remains mapped to `Framework` / `reybill-icon-work.png`. Home, Accounting and canonical ordering are unchanged. The legacy persistent-logo constant and setup/migration logic are deliberately unchanged and are not invoked by this correction.
-
-See [read-only validation](validation/removed-brand-icon/README.md). The Add callback is inspected and compared with the pre-change browser baseline; Add, Save and Reset are never clicked. All layout Save/Delete endpoints are blocked, and all six standard-record table fingerprints are compared before and after.
+Reinstall the previous release (`git checkout v1.3.2`), then `bench build --app reybill_core`, clear the cache and restart. No database record was changed, so nothing needs to be restored.

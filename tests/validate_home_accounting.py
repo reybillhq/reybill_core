@@ -121,7 +121,7 @@ def validate(args):
 		results["browser_only_german_labels_same_stable_mapping"] = True
 		results["served_assets"] = {}
 		for name in ("home", "accounting"):
-			path = Path(f"reybill_core/public/images/branding/module-icons/reybill-icon-{name}.png")
+			path = Path(f"reybill_core/public/images/branding/module-icons/desk-apps/{name}.svg")
 			url = MODULE_ICONS["Home" if name == "home" else "Accounting"]
 			response = page.request.get(args.url + url)
 			assert response.status == 200 and response.body() == path.read_bytes()
