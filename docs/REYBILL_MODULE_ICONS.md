@@ -44,7 +44,7 @@ module-icons/
 | `CRM` | CRM (ERPNext CRM workspace) | `desk-apps/reybill-crm.svg` |
 | `Home` | Home | `desk-apps/home.svg` |
 | `Organization` | Organization | `desk-apps/organization.svg` |
-| `Accounting` | Accounting (folder) | `desk-apps/accounting.svg` |
+| `Accounting` | Accounting (folder) | `desk-apps/accounting.svg` (T-account, since v1.4.1) |
 | `Assets` | Assets | `desk-apps/assets.svg` |
 | `Buying` | Buying | `desk-apps/buying.svg` |
 | `Manufacturing` | Manufacturing | `desk-apps/manufacturing.svg` |
@@ -107,6 +107,14 @@ These launchers keep the icon their own app ships:
 4. `module_icons.css` makes the tile container transparent and fits the artwork with `object-fit: contain`. It applies to light and dark themes and never adds filters. Sidebar rules match any image under `/module-icons/`, subfolders included.
 
 **Accounting change:** since v1.4.0, the Accounting folder tile uses the Accounting icon from the 2026 set. The earlier 512 px composite of four child icons (`reybill-icon-accounting.png`, `scripts/build_accounting_icon.py`) was removed with the other v1.3 PNGs.
+
+### Icon revisions
+
+| Version | Icon | Change | Source |
+|---|---|---|---|
+| 1.4.1 | Accounting | Coin replaced by the T-account (debit/credit cross) | `reybill-icons-3-new.zip` |
+
+To replace an icon in place: copy the new file over the old one, then update its `sha256` in `manifest.json` and its `<symbol>` in the sprite. The `?h=` hash in the URL changes automatically, so browsers fetch the new artwork.
 
 ## Adding or replacing an icon
 
