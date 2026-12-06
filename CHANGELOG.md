@@ -3,6 +3,23 @@
 All notable changes to ReyBill Core are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.4.1] - 2026-12-06
+
+### Changed
+- The **Accounting** Desk icon now shows a T-account (the debit/credit cross) instead of the coin.
+  - Source: `reybill-icons-3-new.zip`.
+  - The file is replaced in place (`module-icons/desk-apps/accounting.svg`), so the mapping, URL path and Desktop Icon records are unchanged. The `?h=` content hash in the URL changes, so browsers load the new artwork.
+  - The Accounting `<symbol>` in `sprite/reybill-icons.svg` and the SHA-256 values in `manifest.json` are updated.
+- The ReyBill AI and Heavy Equipment icons in the same pack belong to their own apps (`reybill_ai`, `reybill_equipment_tracker`) and are not shipped in ReyBill Core.
+
+### Upgrade
+```bash
+cd apps/reybill_core && git fetch --tags && git checkout v1.4.1 && cd ../..
+bench build --app reybill_core
+bench --site <site> clear-cache
+bench restart
+```
+
 ## [1.4.0] - 2026-12-06
 
 ### Added
@@ -78,6 +95,7 @@ bench restart
   - SVG splash with fallback
   - a theme-aware Desk logo
 
+[1.4.1]: https://github.com/reybillhq/reybill_core/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/reybillhq/reybill_core/compare/v1.3.2...v1.4.0
 [1.3.2]: https://github.com/reybillhq/reybill_core/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/reybillhq/reybill_core/compare/v1.3.0...v1.3.1
