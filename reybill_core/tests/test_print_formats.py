@@ -449,6 +449,8 @@ class TestPrintFormats(IntegrationTestCase):
 			}
 		).insert()
 		invoice.submit()
+		invoice.reload()
+		schedule = invoice.payment_schedule[0]
 		dunning = frappe.get_doc(
 			{
 				"doctype": "Dunning",
@@ -459,13 +461,19 @@ class TestPrintFormats(IntegrationTestCase):
 				"conversion_rate": 1,
 				"rate_of_interest": 0,
 				"dunning_fee": 5,
+				"income_account": self.company.default_income_account,
+				"cost_center": self.company.cost_center,
 				"company_address": self.company_address.name,
 				"customer_address": self.customer_address.name,
 				"overdue_payments": [
 					{
 						"sales_invoice": invoice.name,
-						"payment_schedule": invoice.payment_schedule[0].name,
-						"due_date": invoice.due_date,
+						"payment_schedule": schedule.name,
+						"payment_term": schedule.payment_term,
+						"mode_of_payment": schedule.mode_of_payment,
+						"payment_amount": schedule.payment_amount,
+						"invoice_portion": schedule.invoice_portion,
+						"due_date": schedule.due_date,
 						"outstanding": invoice.outstanding_amount,
 					}
 				],
@@ -618,11 +626,36 @@ class TestPrintFormats(IntegrationTestCase):
 		doc = self.invoice().submit()
 		forged = json.loads(doc.as_json())
 		forged["reybill_bank_snapshot"] = '{"iban":"FORGED"}'
-		with self.assertRaises(frappe.ValidationError):
+		expected_status = 2
+		try:
 			savedocs(json.dumps(forged), "Cancel")
+		except frappe.ValidationError as error:
+			# Older v16 passes the payload to before_cancel. Current v16 reloads
+			# the canonical document, so cancellation succeeds without the forgery.
+			self.assertEqual(
+				str(error),
+				frappe._("Submitted bank details cannot be changed. Create an amendment instead."),
+			)
+			expected_status = 1
+		stored = frappe.get_doc("Sales Invoice", doc.name)
+		self.assertEqual(stored.docstatus, expected_status)
+		self.assertEqual(stored.company, doc.company)
+		self.assertEqual(stored.reybill_bank_account, doc.reybill_bank_account)
+		self.assertEqual(stored.reybill_bank_snapshot, doc.reybill_bank_snapshot)
+
+	def test_direct_cancel_rejects_replaced_bank_snapshot(self):
+		doc = self.invoice().submit()
+		forged = json.loads(doc.as_json())
+		forged["reybill_bank_snapshot"] = '{"iban":"FORGED"}'
+		with self.assertRaises(frappe.ValidationError) as error:
+			frappe.get_doc(forged).cancel()
+		self.assertEqual(
+			str(error.exception),
+			frappe._("Submitted bank details cannot be changed. Create an amendment instead."),
+		)
 		stored = frappe.get_doc("Sales Invoice", doc.name)
 		self.assertEqual(stored.docstatus, 1)
-		self.assertEqual(json.loads(stored.reybill_bank_snapshot)["iban"], "DE89370400440532013000")
+		self.assertEqual(stored.reybill_bank_snapshot, doc.reybill_bank_snapshot)
 
 	def test_no_bank_at_submission_does_not_adopt_a_later_bank(self):
 		bank = frappe.get_doc("Bank Account", self.bank_account.name)

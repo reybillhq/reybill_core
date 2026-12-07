@@ -8,11 +8,11 @@ base; the protected release branch was not pushed or tagged.
 
 - Both supplied offline commands pass, including original compliance/QR scenarios
   and an added frozen-bank regression with disabled/edited masters.
-- Native module suite: **7 tests, OK**. All six formats render
+- Native module suite: **8 tests, OK**. All six formats render
   in German/English as native PDFs with Inter embedded; number labels stay literal.
   Cases cover idempotent install timestamps, custom default preservation, validated
   item/batch/expiry/tax fixtures, dunning submission, foreign-company fallback,
-  immutable submitted bank details, forged native cancellation, no-bank snapshots,
+  immutable submitted bank details, forged native/direct cancellation, no-bank snapshots,
   a 45-line invoice with repeated footer content and visible page-number coordinates,
   unknown-language fallback and paid GiroCode suppression. Actual PDF pages are
   rasterized and scanned with ZXing; a native posted payment settles the test
@@ -57,7 +57,11 @@ The native fixture setup also supports a site before the setup wizard has run:
 missing warehouse type, UOM, address template, accounting party types and root
 groups are created through native controllers inside the rolled-back test
 transaction. Batch support and repeated invoice-item rows are enabled only for
-that test transaction.
+that test transaction. Dunning fixtures copy the full authoritative payment schedule.
+Cancellation tests check immutable data on both v16 endpoint implementations:
+older payload validation rejects the change; the current endpoint reloads the saved
+document and cancels that unchanged document. Direct document cancellation must
+reject a changed snapshot in either version.
 The native CI job uploads PDFs rendered exclusively from synthetic test records
 as the `reybill-print-pdfs` artifact for reviewer comparison.
 The reviewer still performs the user-guide browser/physical-print and banking-app
