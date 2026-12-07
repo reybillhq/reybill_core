@@ -24,6 +24,7 @@
 		"no-control-regex": ["off"],
 	},
 	"root": true,
+	"overrides": [{"files": ["reybill_core/public/js/about.js"], "globals": {"reybill": "readonly"}}],
 	"globals": {
 		"frappe": true,
 		"Vue": true,

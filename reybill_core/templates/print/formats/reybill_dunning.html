@@ -1,0 +1,75 @@
+{#- Reybill Dunning — Zahlungserinnerung / Mahnung / Letzte Mahnung, DE/EN, with GiroCode. Shared logic: rb_common.html
+    Level = highest "Dunning Level" of the overdue rows: 1 reminder · 2 dunning · 3+ final dunning.
+    Letter text: "Body Text" / "Closing Text" from the Dunning Type (per language) — otherwise the built-in text below. -#}
+{%- import "reybill_core/templates/print/rb_common.html" as rb with context -%}
+{%- set t = rb.t -%}
+{%- set rows = doc.overdue_payments or [] -%}
+{%- set level = [[(rows | map(attribute="dunning_level") | select | max) or 1, 1] | max, 3] | min -%}
+{%- set title = t["dun_" ~ level] -%}
+{%- set deadline = frappe.utils.add_days(doc.posting_date, 7) -%}
+{%- set invoices = rows | map(attribute="sales_invoice") | select | unique | list -%}
+{%- set reference = (t.dun_ref.format(doc.name) ~ " / " ~ (invoices | join(", ")))[:140] -%}
+{%- set has_interest = (doc.total_interest or 0) > 0 -%}
+
+<div class="rb-doc" lang="{{ rb.lang }}">
+	{{ rb.checks(rb.base_checks) }}
+	{{ rb.head() }}
+	{{ rb.letter(doc.customer_name, doc.contact_display, doc.customer_address, doc.address_display, [
+		[t.dun_no, doc.name],
+		[t.date, rb.dt(doc.posting_date)],
+		[t.customer_no, doc.customer if doc.customer != doc.customer_name else ""],
+		[t.due, "<strong>" ~ rb.dt(deadline) ~ "</strong>"]
+	]) }}
+
+	<h1 class="rb-title">{{ title }}{{ rb.stamp() }}</h1>
+	{%- if doc.body_text and (doc.body_text | striptags | trim) %}
+	<p class="rb-greet">{{ rb.greeting(doc.contact_person) }}</p>
+	<div class="rb-letter-text">{{ doc.body_text }}</div>
+	{%- else %}
+	<p class="rb-intro">{{ rb.greeting(doc.contact_person) }}<br>{{ t["dun_text_" ~ level].format("<strong>" ~ rb.dt(deadline) ~ "</strong>") }}</p>
+	{%- endif %}
+
+	<table class="rb-items">
+		<thead><tr>
+			<th>{{ t.col_invoice }}</th><th>{{ t.col_inv_date }}</th><th>{{ t.col_due }}</th>
+			<th class="rb-num">{{ t.col_days }}</th>
+			{%- if has_interest %}<th class="rb-num">{{ t.col_interest }}</th>{% endif %}
+			<th class="rb-num">{{ t.col_open }}</th>
+		</tr></thead>
+		<tbody>
+		{%- for r in rows %}
+			<tr>
+				<td>{{ r.sales_invoice }}</td>
+				<td>{{ rb.dt(frappe.db.get_value("Sales Invoice", r.sales_invoice, "posting_date")) }}</td>
+				<td>{{ rb.dt(r.due_date) }}</td>
+				<td class="rb-num">{{ r.overdue_days or "" }}</td>
+				{%- if has_interest %}<td class="rb-num">{{ rb.money(r.interest) }}</td>{% endif %}
+				<td class="rb-num">{{ rb.money(r.outstanding) }}</td>
+			</tr>
+		{%- endfor %}
+		</tbody>
+	</table>
+
+	<table class="rb-totals">
+		<tr><td>{{ t.dun_open }}</td><td class="rb-num">{{ rb.money(doc.total_outstanding) }}</td></tr>
+		{%- if has_interest %}
+		<tr><td>{{ t.dun_interest.format(rb.pct(doc.rate_of_interest)) }}</td><td class="rb-num">{{ rb.money(doc.total_interest) }}</td></tr>
+		{%- endif %}
+		{%- if (doc.dunning_fee or 0) > 0 %}
+		<tr><td>{{ t.dun_fee }}</td><td class="rb-num">{{ rb.money(doc.dunning_fee) }}</td></tr>
+		{%- endif %}
+		<tr class="rb-grand"><td>{{ t.dun_total }}</td><td class="rb-num">{{ rb.money(doc.grand_total) }}</td></tr>
+	</table>
+
+	{{ rb.pay_box(doc.grand_total or 0, deadline, reference, t.ref_dunning) }}
+
+	{%- if doc.closing_text and (doc.closing_text | striptags | trim) %}
+	<div class="rb-letter-text">{{ doc.closing_text }}</div>
+	{%- elif level == 1 %}
+	{%- else %}
+	<div class="rb-terms">{{ t.dun_paid_note }}</div>
+	{%- endif %}
+
+	{{ rb.closing() }}
+</div>
+{{ rb.footer() }}

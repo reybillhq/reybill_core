@@ -1,0 +1,188 @@
+/* Reybill print formats – shared stylesheet (reybill_core/templates/print/rb_print.css)
+
+   PAGE SETUP – keep this first rule exactly as it is.
+   The system reads these four values for the PDF page margins (wkhtmltopdf) and for
+   the print preview, so preview and PDF use the same page. The bottom margin
+   leaves room for the footer that repeats on every page. */
+.print-format {
+	margin-top: 12mm;
+	margin-bottom: 45mm;
+	margin-left: 25mm;
+	margin-right: 20mm;
+}
+/* The values above are page margins, not element margins. */
+html body .print-format { margin: 0 !important; }
+
+/* Same font in preview and PDF: set Print Format › Google Font = Inter */
+.print-format, .print-format * { font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif !important; }
+
+
+.print-format {
+	font-size: 9.5pt !important;
+	line-height: 1.35 !important;
+	color: #1a1a1a;
+}
+.print-format .rb-doc p { margin: 0 0 2mm !important; }
+.print-format .rb-doc table { border-collapse: collapse !important; }
+.print-format .rb-doc td,
+.print-format .rb-doc th { padding: 0 !important; vertical-align: top !important; border: 0; }
+.print-format .rb-num { text-align: right !important; white-space: nowrap; }
+.print-format .rb-muted { color: #6b6b6b; font-size: 8pt; }
+
+/* Header (~33 mm) so the address lands in the window of a DIN-lang envelope */
+.print-format .rb-head { height: 33mm; position: relative; }
+.print-format .rb-head-name { font-size: 15pt; font-weight: 700; padding-top: 6mm; }
+.print-format .rb-logo { position: absolute; right: 0; top: 4mm; max-height: 18mm; max-width: 60mm; }
+
+/* DIN 5008: address field 85 x 45 mm left, info block right */
+.print-format .rb-letter { width: 100%; margin-bottom: 8mm; }
+.print-format .rb-letter td.rb-address { width: 85mm; height: 45mm; padding-top: 12mm !important; }
+.print-format .rb-return {
+	font-size: 7pt; color: #555; border-bottom: 0.3pt solid #999;
+	padding-bottom: 0.8mm; margin-bottom: 2.5mm; white-space: nowrap; overflow: hidden;
+}
+.print-format .rb-letter td.rb-info-cell { padding: 5mm 0 0 15mm !important; }
+.print-format .rb-info { margin-left: auto; font-size: 8.5pt; }
+.print-format .rb-info td { padding: 0.5mm 0 !important; }
+.print-format .rb-info td:first-child { color: #555; padding-right: 5mm !important; white-space: nowrap; }
+
+.print-format .rb-title { font-size: 13pt !important; font-weight: 700; margin: 0 0 3mm !important; }
+.print-format .rb-doc p.rb-intro { margin-bottom: 5mm !important; }
+
+/* Items */
+.print-format .rb-items { width: 100%; margin-bottom: 4mm; }
+.print-format .rb-items th {
+	font-size: 8pt; font-weight: 600; text-align: left; color: #444;
+	border-bottom: 0.8pt solid #1a1a1a !important; padding: 1.5mm 2mm 1.5mm 0 !important;
+}
+.print-format .rb-items td { padding: 1.8mm 2mm 1.8mm 0 !important; border-bottom: 0.3pt solid #d9d9d9 !important; }
+.print-format .rb-items td:last-child,
+.print-format .rb-items th:last-child { padding-right: 0 !important; }
+.print-format .rb-items tr { page-break-inside: avoid; }
+.print-format .rb-c-pos { width: 8mm; }
+.print-format .rb-desc { font-size: 8pt; color: #555; margin-top: 0.8mm; }
+.print-format .rb-desc p { margin: 0 !important; }
+
+/* Totals */
+.print-format .rb-totals { width: 95mm; margin-left: auto; page-break-inside: avoid; }
+.print-format .rb-totals td { padding: 0.8mm 0 !important; }
+.print-format .rb-totals td:first-child { padding-right: 4mm !important; }
+.print-format .rb-totals tr.rb-grand td {
+	font-weight: 700; font-size: 10.5pt; border-top: 0.8pt solid #1a1a1a !important; padding-top: 1.8mm !important;
+}
+
+/* Payment block + GiroCode */
+.print-format .rb-pay { width: 100%; margin-top: 7mm; page-break-inside: avoid; border: 0.5pt solid #cfcfcf !important; }
+.print-format .rb-pay > tbody > tr > td,
+.print-format .rb-pay > tr > td { padding: 3.5mm !important; }
+.print-format .rb-bank { font-size: 9pt; }
+.print-format .rb-bank td { padding: 0.4mm 4mm 0.4mm 0 !important; }
+.print-format .rb-bank td:first-child { color: #555; }
+.print-format td.rb-qr { width: 36mm; text-align: center; border-left: 0.5pt solid #cfcfcf !important; }
+.print-format .rb-qr svg { display: block; margin: 0 auto 1.5mm; }
+.print-format .rb-qr-caption { font-size: 7pt; color: #555; line-height: 1.25; }
+
+.print-format .rb-warning { margin-top: 4mm; padding: 2mm 3mm; background: #fff4e5; border: 0.5pt solid #f0a030; font-size: 8.5pt; }
+.print-format .rb-warning ul { margin: 1mm 0 0 4mm; padding: 0; }
+.print-format .rb-terms { margin-top: 6mm; font-size: 8.5pt; color: #333; }
+.print-format .rb-doc p.rb-closing { margin-top: 6mm !important; }
+
+/* Footer (PDF: repeated on every page) */
+.print-format .rb-footer,
+.rb-footer {
+	display: table; width: 100%; table-layout: fixed;
+	border-top: 0.5pt solid #999; padding-top: 2mm;
+	font-size: 7pt; line-height: 1.35; color: #555;
+}
+.rb-footer-col { display: table-cell; padding-right: 3mm; vertical-align: top; }
+.rb-footer-col:last-child { padding-right: 0; }
+.rb-page { text-align: right; font-size: 7pt; color: #777; margin-top: 1mm; }
+
+/* Legal notes, stamps, preview checks */
+.print-format .rb-taxnote { margin-top: 4mm; padding: 2mm 3mm; border-left: 1mm solid #1a1a1a; font-size: 9pt; font-weight: 600; }
+.print-format .rb-stamp { font-size: 9pt; font-weight: 700; color: #b42318; border: 0.6pt solid #b42318; padding: 0.3mm 2mm; margin-left: 3mm; vertical-align: middle; letter-spacing: 0.5pt; }
+.print-format .rb-totals tr.rb-small td { font-size: 8pt; color: #555; }
+.print-format .rb-check { margin-bottom: 5mm; padding: 2.5mm 3mm; background: #fdecea; border: 0.5pt solid #d93025; font-size: 8.5pt; }
+.print-format .rb-check ul { margin: 1mm 0 0 4mm; padding: 0; }
+
+/* Wholesale, distribution & import */
+.print-format .rb-items th.rb-c-art, .print-format .rb-items td.rb-c-art { width: 22mm; font-size: 8pt; word-break: break-all; }
+.print-format .rb-items td.rb-c-uom { white-space: nowrap; }
+.print-format .rb-meta { font-size: 7.5pt; color: #666; margin-top: 0.6mm; }
+.print-format .rb-ship { font-size: 8.5pt; margin: -4mm 0 6mm; }
+.print-format .rb-details { font-size: 8pt; color: #444; margin: 0 0 3mm; }
+.print-format .rb-terms + .rb-terms { margin-top: 1.5mm; }
+.print-format .rb-items th.rb-num, .print-format .rb-items td.rb-num { padding-left: 3mm !important; }
+
+/* Page numbers: filled in by the PDF engine; stays invisible if it can't */
+.rb-page span:not(:empty)::before { content: attr(data-label); }
+
+/* ---- Shared helpers ---- */
+.print-format .rb-strong { font-weight: 700; }
+.print-format .rb-nowrap { white-space: nowrap; }
+.print-format .rb-items th.rb-c-ok, .print-format .rb-items td.rb-c-ok { width: 7mm; text-align: center !important; }
+.print-format .rb-box { display: inline-block; width: 3.2mm; height: 3.2mm; border: 0.6pt solid #1a1a1a; vertical-align: middle; }
+.print-format .rb-letter-text { margin-bottom: 4mm; }
+.print-format .rb-letter-text p { margin: 0 0 2mm !important; }
+.print-format .rb-strong-note { font-weight: 600; color: #1a1a1a; }
+
+/* ---- Delivery note: signature block ---- */
+.print-format .rb-sign { margin-top: 8mm; page-break-inside: avoid; }
+.print-format .rb-sign-title { font-weight: 600; margin-bottom: 9mm; }
+.print-format .rb-sign-table { width: 100%; }
+.print-format .rb-sign-table td { width: 33%; padding-right: 6mm !important; font-size: 7.5pt; color: #555; }
+.print-format .rb-sign-table td:last-child { padding-right: 0 !important; }
+.print-format .rb-sign-line { border-top: 0.6pt solid #1a1a1a; margin-bottom: 1mm; }
+.print-format .rb-remarks { margin-top: 6mm; border-bottom: 0.6pt solid #bbb; height: 9mm; font-size: 7.5pt; color: #555; }
+
+/* ---- Internal warehouse papers (pick list) ---- */
+.print-format .rb-internal { font-size: 10pt; }
+.print-format .rb-int-head { width: 100%; margin-bottom: 4mm; border-bottom: 1.2pt solid #1a1a1a !important; }
+.print-format .rb-int-head td { vertical-align: bottom !important; padding-bottom: 2mm !important; }
+.print-format .rb-int-title { font-size: 18pt; font-weight: 700; }
+.print-format .rb-int-no { font-size: 12pt; font-weight: 600; margin-top: 1mm; }
+.print-format .rb-int-company { text-align: right; font-size: 9pt; color: #555; }
+.print-format .rb-int-info { width: 100%; margin-bottom: 5mm; }
+.print-format .rb-int-info td { padding: 0 4mm 0 0 !important; font-size: 9.5pt; font-weight: 600; }
+.print-format .rb-int-info td span { display: block; font-size: 7.5pt; font-weight: 400; color: #666; }
+.print-format .rb-pick td { padding-top: 2.6mm !important; padding-bottom: 2.6mm !important; font-size: 9.5pt; }
+.print-format .rb-pick td.rb-loc { font-weight: 700; white-space: nowrap; }
+.print-format .rb-pick .rb-c-picked { width: 18mm; }
+.print-format .rb-fill { display: inline-block; width: 15mm; border-bottom: 0.6pt solid #1a1a1a; height: 4mm; }
+.print-format .rb-int-sign { margin-top: 12mm; }
+.rb-footer-internal { border-top: 0.5pt solid #bbb; }
+.print-format .rb-doc p.rb-greet { margin-bottom: 1mm !important; }
+
+/* Local Inter faces for legacy PDF rendering; no external font service is required. */
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 400;
+    src: url("/assets/reybill_core/fonts/inter/Inter-Regular.woff");
+}
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 500;
+    src: url("/assets/reybill_core/fonts/inter/Inter-Medium.woff");
+}
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 600;
+    src: url("/assets/reybill_core/fonts/inter/Inter-SemiBold.woff");
+}
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 700;
+    src: url("/assets/reybill_core/fonts/inter/Inter-Bold.woff");
+}
+
+/* v16 footer wrapper adds 15 mm top padding; remove it only in printed output.
+   The main print body already has no top padding. Keep the page-margin rule above. */
+@media print {
+    body { padding-top: 0 !important; }
+}
+/* Long registration details need enough width to remain inside the footer region. */
+.rb-footer-col:last-child { width: 33%; }

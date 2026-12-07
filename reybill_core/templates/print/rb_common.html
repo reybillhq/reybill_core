@@ -1,0 +1,712 @@
+{#- =============================================================================
+  Reybill print library  ·  reybill_core/templates/print/rb_common.html
+  Shared by all Reybill print formats. Import it at the top of a format with:
+
+      {%- import "reybill_core/templates/print/rb_common.html" as rb with context -%}
+
+  It reads `doc` from the print context and provides:
+    rb.t / rb.lang         translations (de, en; other languages fall back to en)
+    rb.money() rb.num() rb.qty() rb.pct() rb.dt() rb.unit()   formatting
+    rb.company, rb.company_address, rb.tax_id, rb.acc, rb.iban ...   company & bank
+    rb.net_by_rate, rb.tax_by_rate, rb.item_rate ...   VAT breakdown per rate
+    rb.head(), rb.letter(), rb.footer(), rb.checks(), rb.item_meta(), rb.qr_svg()
+============================================================================= -#}
+
+{#- -----------------------------------------------------------------------------
+  TRANSLATIONS — to add a language, copy the "en" block and translate the values.
+----------------------------------------------------------------------------- -#}
+{%- set T = {
+"de": {
+	"date": "Datum", "customer_no": "Kunden-Nr.", "supplier_no": "Lieferanten-Nr.", "your_po": "Ihre Bestell-Nr.",
+	"dated": "vom", "order_no": "Auftrags-Nr.", "dn": "Lieferschein", "see_lines": "siehe Positionen",
+	"your_vat": "Ihre USt-IdNr.", "our_vat": "Unsere USt-IdNr.", "due": "Fällig am", "ship_to": "Lieferanschrift:", "bill_to": "Rechnungsanschrift:",
+	"attn": "z. Hd.", "greet_none": "Sehr geehrte Damen und Herren,", "greet_mr": "Sehr geehrter Herr {0},",
+	"greet_ms": "Sehr geehrte Frau {0},", "greet_neutral": "Guten Tag {0},", "dr": "Dr. ", "prof": "Prof. ",
+	"col_pos": "Pos.", "col_art": "Art.-Nr.", "col_desc": "Bezeichnung", "col_qty": "Menge", "col_uom": "Einheit",
+	"col_price": "Einzelpreis", "col_disc": "Rabatt", "col_vat": "USt", "col_total": "Gesamt", "col_date": "Termin",
+	"each": "à", "ean": "EAN", "cust_art": "Ihre Art.-Nr.", "batch": "Charge", "bbd": "MHD", "dn_short": "LS",
+	"hs": "Zolltarif-Nr.", "origin": "Ursprung", "incoterm": "Lieferbedingung: {0} (Incoterms® 2020)", "net_weight": "Nettogewicht: {0}",
+	"subtotal": "Summe netto", "less_discount": "abzgl. Rabatt", "net_amount": "Nettobetrag",
+	"vat_line": "zzgl. USt {0} auf {1}", "vat": "Umsatzsteuer", "rounding": "Rundung",
+	"vat_eur": "Umsatzsteuer in EUR (Kurs 1 {0} = {1} EUR)",
+	"note_ku": "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung).",
+	"note_rc": "Steuerschuldnerschaft des Leistungsempfängers (Reverse Charge gemäß § 13b UStG).",
+	"note_rc_eu": "Steuerschuldnerschaft des Leistungsempfängers (Reverse Charge gemäß § 13b UStG / Art. 196 MwStSystRL).",
+	"note_igl": "Steuerfreie innergemeinschaftliche Lieferung gemäß § 4 Nr. 1 Buchst. b i. V. m. § 6a UStG.",
+	"note_export": "Steuerfreie Ausfuhrlieferung gemäß § 4 Nr. 1 Buchst. a i. V. m. § 6 UStG.",
+	"note_abroad": "Nicht im Inland steuerbare Leistung (Leistungsort gemäß § 3a Abs. 2 UStG im Ausland).",
+	"pay_text": "Bitte überweisen Sie {0}{1} unter Angabe der {2} auf folgendes Konto:",
+	"pay_text_noacc": "Bitte überweisen Sie {0}{1} unter Angabe der {2}.", "pay_by": " bis zum {0}",
+	"ref_invoice": "Rechnungsnummer", "ref_dunning": "Rechnungsnummern",
+	"skonto": "Bei Zahlung bis {0}: {1} Skonto.", "payment_terms": "Zahlungsbedingungen:", "pt_row": "{0} fällig am {1}",
+	"holder": "Kontoinhaber", "bank": "Bank", "reference": "Verwendungszweck",
+	"qr_caption": "Mit Banking-App scannen –<br>Überweisung wird automatisch ausgefüllt.",
+	"retention": "Die gelieferte Ware bleibt bis zur vollständigen Bezahlung unser Eigentum.",
+	"closing": "Mit freundlichen Grüßen", "page": "Seite", "of": "von", "draft": "ENTWURF", "cancelled": "STORNIERT",
+	"phone": "Tel.", "vat_id": "USt-IdNr.", "tax_no": "Steuernummer",
+	"goods_pl": "Lieferungen", "services_pl": "Leistungen", "both_pl": "Lieferungen und Leistungen",
+	"qr_head": "Kein GiroCode, weil:",
+	"qr_no_bank": "Kein Bankkonto gefunden. Bank Account anlegen mit „Is Company Account“ ✓, Company = „{0}“, IBAN, „Is Default“ ✓.",
+	"qr_bad_iban": "IBAN im Bankkonto „{0}“ fehlt oder ist ungültig ({1}).", "qr_eur": "GiroCode gibt es nur für EUR (Beleg: {0}).",
+	"qr_paid": "Beleg ist bereits bezahlt (offener Betrag 0).", "qr_nothing": "Kein offener Betrag.",
+	"chk_head": "Pflichtangaben prüfen (nur in der Vorschau sichtbar):",
+	"chk_tax_id": "Steuernummer oder USt-IdNr. Ihres Unternehmens fehlt → Company › Tax ID (§ 14 Abs. 4 Nr. 2 UStG).",
+	"chk_register": "Registerangaben fehlen → Company › Registration Details: Rechtsform und Sitz, Registergericht + HRB-Nr., alle Geschäftsführer (§ 35a GmbHG, § 80 AktG, § 37a HGB).",
+	"chk_company_addr": "Firmenanschrift fehlt → Address mit „Is Your Company Address“ ✓.",
+	"chk_party_addr": "Vollständige Anschrift des Empfängers fehlt.",
+	"chk_cust_vat": "USt-IdNr. des Kunden fehlt → Pflicht bei Reverse Charge / innergemeinschaftlicher Lieferung (§ 14a UStG).",
+	"chk_own_vat": "Bei innergemeinschaftlichen Umsätzen muss Ihre USt-IdNr. (nicht die Steuernummer) angegeben sein → Company › Tax ID.",
+	"chk_unknown": "Es wird keine Umsatzsteuer berechnet, aber der Grund ist nicht erkennbar. Tax Category „Kleinunternehmer“ oder „Reverse Charge 13b“ setzen – sonst fehlt der Pflichthinweis.",
+	"chk_mismatch": "Tax Category „{0}“ passt nicht: es wird trotzdem Umsatzsteuer berechnet.",
+
+	"invoice": "Rechnung", "credit_note": "Rechnungskorrektur", "invoice_no": "Rechnungs-Nr.", "credit_no": "Korrektur-Nr.",
+	"d_goods": "Lieferdatum", "d_services": "Leistungsdatum", "d_both": "Liefer-/Leistungsdatum",
+	"p_goods": "Lieferzeitraum", "p_services": "Leistungszeitraum", "p_both": "Liefer-/Leistungszeitraum",
+	"same_as_invoice": "entspricht Rechnungsdatum", "against": "zur Rechnung {0} vom {1}",
+	"inv_intro": "vielen Dank für Ihre Bestellung. Wir berechnen Ihnen folgende {0}:",
+	"inv_grand": "Rechnungsbetrag", "inv_grand_credit": "Korrekturbetrag", "less_advance": "abzgl. Anzahlungen", "amount_due": "Offener Betrag",
+	"refund": "Der Betrag von {0} wird Ihnen erstattet bzw. mit offenen Forderungen verrechnet.",
+	"paid": "Der Rechnungsbetrag wurde bereits beglichen. Vielen Dank!", "ref_text": "Rechnung {0}",
+	"chk_date": "Liefer-/Leistungsdatum = Rechnungsdatum angenommen. Stimmt nur bei Lieferung am Rechnungstag – sonst Rechnung aus dem Lieferschein erstellen oder Zeitraum an den Positionen setzen.",
+
+	"so_title": "Auftragsbestätigung", "so_no": "Auftrags-Nr.", "so_delivery": "Liefertermin",
+	"so_intro": "vielen Dank für Ihre Bestellung. Wir bestätigen Ihren Auftrag wie folgt:", "so_grand": "Auftragssumme",
+	"so_check": "Bitte prüfen Sie diese Auftragsbestätigung und teilen Sie uns Abweichungen umgehend mit.",
+	"so_advance": "Bereits erhaltene Anzahlung",
+
+	"dn_title": "Lieferschein", "dn_return_title": "Rücklieferschein", "dn_no": "Lieferschein-Nr.", "dn_date": "Lieferdatum",
+	"dn_intro": "gemäß Ihrer Bestellung liefern wir Ihnen folgende Waren:", "dn_return_intro": "folgende Waren wurden zurückgenommen:",
+	"carrier": "Spediteur", "tracking": "Sendungs-Nr.", "vehicle": "Kennzeichen", "driver": "Fahrer",
+	"dn_inspect": "Bitte prüfen Sie die Ware sofort bei Erhalt auf Vollständigkeit und Mängel. Offensichtliche Mängel und Transportschäden sind unverzüglich zu melden und auf diesem Lieferschein zu vermerken.",
+	"sign_title": "Ware vollständig und in einwandfreiem Zustand erhalten:", "sign_date": "Datum", "sign_name": "Name in Druckbuchstaben",
+	"sign_sig": "Unterschrift / Stempel", "remarks": "Bemerkungen", "col_ok": "✓",
+
+	"dun_1": "Zahlungserinnerung", "dun_2": "Mahnung", "dun_3": "Letzte Mahnung", "dun_no": "Beleg-Nr.",
+	"dun_text_1": "sicher ist es Ihrer Aufmerksamkeit entgangen: Die folgenden Rechnungen sind noch nicht bezahlt. Bitte überweisen Sie den offenen Betrag bis zum {0}. Sollten Sie die Zahlung bereits veranlasst haben, betrachten Sie dieses Schreiben bitte als gegenstandslos.",
+	"dun_text_2": "leider konnten wir trotz unserer Zahlungserinnerung noch keinen Zahlungseingang für die folgenden Rechnungen feststellen. Bitte überweisen Sie den Gesamtbetrag bis spätestens {0}.",
+	"dun_text_3": "trotz mehrfacher Erinnerung sind die folgenden Rechnungen weiterhin offen. Wir fordern Sie letztmalig auf, den Gesamtbetrag bis zum {0} zu überweisen. Nach Ablauf dieser Frist werden wir die Forderung ohne weitere Ankündigung gerichtlich geltend machen oder an ein Inkassounternehmen übergeben.",
+	"col_invoice": "Rechnung", "col_inv_date": "Rechnungsdatum", "col_due": "Fällig seit", "col_days": "Tage", "col_open": "Offen", "col_interest": "Zinsen",
+	"dun_open": "Offene Rechnungsbeträge", "dun_interest": "Verzugszinsen ({0} p. a.)", "dun_fee": "Mahngebühr", "dun_total": "Gesamtbetrag",
+	"dun_ref": "Mahnung {0}", "dun_paid_note": "Sollten Sie inzwischen gezahlt haben, danken wir Ihnen und bitten Sie, dieses Schreiben als gegenstandslos zu betrachten.",
+
+	"po_title": "Bestellung", "po_no": "Bestell-Nr.", "po_required": "Liefertermin", "po_deliver_to": "Lieferanschrift",
+	"po_intro": "wir bestellen hiermit zu den nachstehenden Bedingungen:", "po_grand": "Bestellsumme",
+	"po_confirm": "Bitte bestätigen Sie diese Bestellung innerhalb von 2 Werktagen unter Angabe von Preis und Liefertermin. Bitte geben Sie unsere Bestell-Nr. auf allen Lieferpapieren und Rechnungen an.",
+	"sup_art": "Ihre Art.-Nr.", "your_confirmation": "Ihre Auftragsbestätigung",
+	"chk_po_eu": "Lieferant in der EU: Für innergemeinschaftliche Erwerbe muss Ihre USt-IdNr. auf der Bestellung stehen → Company › Tax ID.",
+
+	"pl_title": "Kommissionierliste", "pl_no": "Kommissionier-Nr.", "pl_purpose": "Zweck", "pl_customer": "Kunde", "pl_orders": "Aufträge",
+	"pl_lines": "Positionen", "col_loc": "Lagerort", "col_batch": "Charge", "col_bbd": "MHD", "col_picked": "Gepickt",
+	"picked_by": "Kommissioniert von", "checked_by": "Kontrolliert von", "pl_warehouse": "Lager",
+	"purpose_Delivery": "Lieferung", "purpose_Material Transfer": "Umlagerung", "purpose_Material Transfer for Manufacture": "Fertigung"
+},
+"en": {
+	"date": "Date", "customer_no": "Customer No.", "supplier_no": "Supplier No.", "your_po": "Your order no.",
+	"dated": "dated", "order_no": "Sales order", "dn": "Delivery note", "see_lines": "see line items",
+	"your_vat": "Your VAT ID", "our_vat": "Our VAT ID", "due": "Due date", "ship_to": "Ship to:", "bill_to": "Bill to:",
+	"attn": "Attn.", "greet_none": "Dear Sir or Madam,", "greet_mr": "Dear Mr {0},",
+	"greet_ms": "Dear Ms {0},", "greet_neutral": "Dear {0},", "dr": "Dr ", "prof": "Prof. ",
+	"col_pos": "Pos.", "col_art": "Item No.", "col_desc": "Description", "col_qty": "Qty", "col_uom": "Unit",
+	"col_price": "Unit price", "col_disc": "Disc.", "col_vat": "VAT", "col_total": "Amount", "col_date": "Date",
+	"each": "of", "ean": "EAN", "cust_art": "Your item no.", "batch": "Batch", "bbd": "BBD", "dn_short": "DN",
+	"hs": "HS code", "origin": "Origin", "incoterm": "Delivery terms: {0} (Incoterms® 2020)", "net_weight": "Net weight: {0}",
+	"subtotal": "Net total", "less_discount": "Less discount", "net_amount": "Net amount",
+	"vat_line": "Plus VAT {0} on {1}", "vat": "VAT", "rounding": "Rounding",
+	"vat_eur": "VAT in EUR (rate 1 {0} = {1} EUR)",
+	"note_ku": "No VAT is charged under the small business scheme (Section 19 UStG).",
+	"note_rc": "Reverse charge: VAT liability of the recipient (Section 13b UStG).",
+	"note_rc_eu": "Reverse charge: VAT liability of the recipient (Section 13b UStG / Art. 196 Directive 2006/112/EC).",
+	"note_igl": "VAT-exempt intra-Community supply (Section 4 No. 1(b) in conjunction with Section 6a UStG).",
+	"note_export": "VAT-exempt export delivery (Section 4 No. 1(a) in conjunction with Section 6 UStG).",
+	"note_abroad": "Not taxable in Germany – place of supply abroad (Section 3a(2) UStG).",
+	"pay_text": "Please transfer {0}{1}, quoting the {2}, to the following account:",
+	"pay_text_noacc": "Please transfer {0}{1}, quoting the {2}.", "pay_by": " by {0}",
+	"ref_invoice": "invoice number", "ref_dunning": "invoice numbers",
+	"skonto": "Early payment discount: {1} if paid by {0}.", "payment_terms": "Payment terms:", "pt_row": "{0} due on {1}",
+	"holder": "Account holder", "bank": "Bank", "reference": "Payment reference",
+	"qr_caption": "Scan with your banking app –<br>the transfer is filled in automatically.",
+	"retention": "Goods remain our property until paid in full.",
+	"closing": "Kind regards", "page": "Page", "of": "of", "draft": "DRAFT", "cancelled": "CANCELLED",
+	"phone": "Phone", "vat_id": "VAT ID", "tax_no": "Tax No.",
+	"goods_pl": "deliveries", "services_pl": "services", "both_pl": "deliveries and services",
+	"qr_head": "No GiroCode because:",
+	"qr_no_bank": "No bank account found. Create a Bank Account with “Is Company Account” ✓, Company = “{0}”, IBAN, “Is Default” ✓.",
+	"qr_bad_iban": "IBAN of bank account “{0}” is missing or invalid ({1}).", "qr_eur": "GiroCode is available for EUR only (document: {0}).",
+	"qr_paid": "Document is already paid (outstanding amount 0).", "qr_nothing": "Nothing outstanding.",
+	"chk_head": "Check mandatory details (preview only):",
+	"chk_tax_id": "Your company's tax number or VAT ID is missing → Company › Tax ID (Section 14(4) No. 2 UStG).",
+	"chk_register": "Register details missing → Company › Registration Details: legal form and seat, register court + HRB no., all managing directors.",
+	"chk_company_addr": "Company address missing → Address with “Is Your Company Address” ✓.",
+	"chk_party_addr": "The recipient's full address is missing.",
+	"chk_cust_vat": "Customer VAT ID missing → required for reverse charge / intra-Community supplies (Section 14a UStG).",
+	"chk_own_vat": "Intra-Community transactions require your VAT ID (not your tax number) → Company › Tax ID.",
+	"chk_unknown": "No VAT is charged but no reason can be detected. Set Tax Category “Kleinunternehmer” or “Reverse Charge 13b” – otherwise the mandatory note is missing.",
+	"chk_mismatch": "Tax Category “{0}” does not match: VAT is still being charged.",
+
+	"invoice": "Invoice", "credit_note": "Credit Note", "invoice_no": "Invoice No.", "credit_no": "Credit Note No.",
+	"d_goods": "Delivery date", "d_services": "Service date", "d_both": "Delivery/service date",
+	"p_goods": "Delivery period", "p_services": "Service period", "p_both": "Delivery/service period",
+	"same_as_invoice": "same as invoice date", "against": "relating to invoice {0} dated {1}",
+	"inv_intro": "Thank you for your order. We hereby invoice the following {0}:",
+	"inv_grand": "Invoice total", "inv_grand_credit": "Credit total", "less_advance": "Less advance payments", "amount_due": "Amount due",
+	"refund": "The amount of {0} will be refunded or offset against open items.",
+	"paid": "This invoice has already been paid. Thank you!", "ref_text": "Invoice {0}",
+	"chk_date": "Delivery date assumed to be the invoice date. Only correct if delivered on that day – otherwise create the invoice from the delivery note or set service dates on the lines.",
+
+	"so_title": "Order Confirmation", "so_no": "Order No.", "so_delivery": "Delivery date",
+	"so_intro": "Thank you for your order. We confirm it as follows:", "so_grand": "Order total",
+	"so_check": "Please check this confirmation and let us know of any discrepancies immediately.",
+	"so_advance": "Advance payment received",
+
+	"dn_title": "Delivery Note", "dn_return_title": "Return Note", "dn_no": "Delivery Note No.", "dn_date": "Delivery date",
+	"dn_intro": "As ordered, we deliver the following goods:", "dn_return_intro": "The following goods have been taken back:",
+	"carrier": "Carrier", "tracking": "Tracking no.", "vehicle": "Vehicle", "driver": "Driver",
+	"dn_inspect": "Please inspect the goods for completeness and defects immediately on receipt. Report obvious defects and transport damage without delay and note them on this delivery note.",
+	"sign_title": "Goods received complete and in good condition:", "sign_date": "Date", "sign_name": "Name (block letters)",
+	"sign_sig": "Signature / stamp", "remarks": "Remarks", "col_ok": "✓",
+
+	"dun_1": "Payment Reminder", "dun_2": "Second Reminder", "dun_3": "Final Reminder", "dun_no": "Reference",
+	"dun_text_1": "We would like to remind you that the following invoices are still unpaid. Please transfer the outstanding amount by {0}. If you have already paid, please disregard this letter.",
+	"dun_text_2": "Despite our reminder, we have not yet received payment for the following invoices. Please transfer the total amount by {0} at the latest.",
+	"dun_text_3": "Despite several reminders, the following invoices remain unpaid. This is our final request to transfer the total amount by {0}. If payment is not received by then, we will take legal action or pass the claim to a collection agency without further notice.",
+	"col_invoice": "Invoice", "col_inv_date": "Invoice date", "col_due": "Due since", "col_days": "Days", "col_open": "Outstanding", "col_interest": "Interest",
+	"dun_open": "Outstanding invoices", "dun_interest": "Default interest ({0} p.a.)", "dun_fee": "Reminder fee", "dun_total": "Total due",
+	"dun_ref": "Reminder {0}", "dun_paid_note": "If you have paid in the meantime, thank you – please disregard this letter.",
+
+	"po_title": "Purchase Order", "po_no": "PO No.", "po_required": "Required by", "po_deliver_to": "Deliver to",
+	"po_intro": "Please supply the following items under the terms below:", "po_grand": "Order total",
+	"po_confirm": "Please confirm this order within 2 working days, stating price and delivery date, and quote our PO number on all delivery documents and invoices.",
+	"sup_art": "Your item no.", "your_confirmation": "Your order confirmation",
+	"chk_po_eu": "EU supplier: intra-Community acquisitions require your VAT ID on the order → Company › Tax ID.",
+
+	"pl_title": "Pick List", "pl_no": "Pick List No.", "pl_purpose": "Purpose", "pl_customer": "Customer", "pl_orders": "Sales orders",
+	"pl_lines": "Lines", "col_loc": "Location", "col_batch": "Batch", "col_bbd": "BBD", "col_picked": "Picked",
+	"picked_by": "Picked by", "checked_by": "Checked by", "pl_warehouse": "Warehouse",
+	"purpose_Delivery": "Delivery", "purpose_Material Transfer": "Material transfer", "purpose_Material Transfer for Manufacture": "Manufacturing"
+}
+} -%}
+{%- set lang = ((frappe.lang or "de") | lower)[:2] -%}
+{%- set t = T[lang] if lang in T else T["en"] -%}
+{%- set is_de = lang == "de" -%}
+
+{#- -----------------------------------------------------------------------------
+  FORMATTING  (de: 1.234,56 € · 07.12.2026 — en: €1,234.56 · 07 Dec 2026)
+----------------------------------------------------------------------------- -#}
+{%- set cur = doc.get("currency") or "EUR" -%}
+{%- set SYM = {"EUR": "€", "USD": "$", "GBP": "£"} -%}
+{%- macro num(v, d=2) -%}
+{%- set s = ("{:,." ~ d ~ "f}").format((v or 0) | float) -%}
+{{- (s | replace(",", "X") | replace(".", ",") | replace("X", ".")) if is_de else s -}}
+{%- endmacro -%}
+{%- macro money(v, c=None) -%}
+{%- set r = (v or 0) | float | round(2) -%}
+{%- set c = c or cur -%}
+{%- set sym = SYM.get(c, c) -%}
+{%- if is_de -%}{{ "-" if r < 0 else "" }}{{ num(r | abs) }}&nbsp;{{ sym }}
+{%- else -%}{{ "-" if r < 0 else "" }}{{ sym }}{{ "" if sym in SYM.values() else "&nbsp;" }}{{ num(r | abs) }}{%- endif -%}
+{%- endmacro -%}
+{%- macro qty(v) -%}
+{%- set s = num(v or 0, 3) -%}
+{{- s.rstrip("0").rstrip(",") if is_de else s.rstrip("0").rstrip(".") -}}
+{%- endmacro -%}
+{%- macro pct(v) -%}{{ qty(v) }}{{ "&nbsp;%" if is_de else "%" }}{%- endmacro -%}
+{%- macro dt(v) -%}{{ frappe.utils.formatdate(v, "dd.MM.yyyy" if is_de else "dd MMM yyyy") if v else "" }}{%- endmacro -%}
+
+{%- set UOM_DE = {"nos": "Stk.", "unit": "Stk.", "units": "Stk.", "piece": "Stk.", "pcs": "Stk.", "stk": "Stk.",
+	"box": "Karton", "carton": "Karton", "case": "Karton", "pack": "Pck.", "pallet": "Palette", "pair": "Paar", "set": "Set",
+	"kg": "kg", "gram": "g", "tonne": "t", "ton": "t", "litre": "l", "liter": "l", "millilitre": "ml",
+	"meter": "m", "metre": "m", "square meter": "m²", "cubic meter": "m³", "km": "km",
+	"minute": "Min.", "hour": "Std.", "day": "Tag(e)", "week": "Woche(n)", "month": "Monat(e)", "year": "Jahr(e)",
+	"lump sum": "pauschal", "crate": "Kiste", "bag": "Sack", "sack": "Sack", "bottle": "Fl.", "can": "Dose", "jar": "Glas",
+	"bucket": "Eimer", "canister": "Kanister", "roll": "Rolle", "dozen": "Dutzend", "tray": "Tray", "bundle": "Bund",
+	"drum": "Fass", "container": "Container"} -%}
+{%- set UOM_EN = {"nos": "pcs", "unit": "pcs", "units": "pcs", "piece": "pcs", "stk": "pcs", "hour": "hrs", "litre": "l",
+	"liter": "l", "gram": "g", "meter": "m", "metre": "m", "square meter": "m²", "cubic meter": "m³"} -%}
+{%- set UOM = UOM_DE if is_de else UOM_EN -%}
+{%- macro unit(u) -%}{{ UOM.get((u or "") | lower, u or "") }}{%- endmacro -%}
+
+{#- -----------------------------------------------------------------------------
+  COMPANY, PARTY, BANK — everything read live from the database
+----------------------------------------------------------------------------- -#}
+{%- set company = frappe.get_doc("Company", doc.company) -%}
+{%- set company_address = doc.get("company_address") or frappe.db.get_value("Dynamic Link",
+	{"link_doctype": "Company", "link_name": doc.company, "parenttype": "Address"}, "parent") -%}
+{%- macro address(name, sep, short=False) -%}
+{%- if name -%}
+{%- set a = frappe.db.get_value("Address", name, ["address_line1", "address_line2", "pincode", "city", "country"], as_dict=1) -%}
+{%- if a -%}
+{%- set parts = [a.address_line1] + ([] if short else [a.address_line2]) + [((a.pincode or "") ~ " " ~ (a.city or "")) | trim]
+	+ ([] if (short or a.country == company.country) else [(_(a.country) or "") | upper]) -%}
+{{- parts | select | join(sep) -}}
+{%- endif -%}
+{%- endif -%}
+{%- endmacro -%}
+{%- set tax_id = ((doc.get("company_tax_id") or company.tax_id) or "") | trim -%}
+{%- set tax_id_is_vat = tax_id[:2].isalpha() -%}
+{%- set tax_label = t.vat_id if tax_id_is_vat else t.tax_no -%}
+
+{%- set party_type = "Customer" if doc.get("customer") else ("Supplier" if doc.get("supplier") else "") -%}
+{%- set party = doc.get("customer") or doc.get("supplier") -%}
+{%- set party_name = doc.get("customer_name") or doc.get("supplier_name") or party -%}
+{%- set party_address = doc.get("customer_address") or doc.get("supplier_address") -%}
+{%- set party_vat = ((doc.get("tax_id") or (frappe.db.get_value(party_type, party, "tax_id") if party else "")) or "") | replace(" ", "") | upper -%}
+{%- set home = company.country or "Germany" -%}
+{%- set party_country = (frappe.db.get_value("Address", party_address, "country") if party_address else None) or "" -%}
+{%- set EU_CODES = ["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","EL","GR","HU","IE","IT","LV","LT","LU","MT","NL","PL","PT","RO","SK","SI","ES","SE","XI"] -%}
+{%- set EU_COUNTRIES = ["Austria","Belgium","Bulgaria","Croatia","Cyprus","Czech Republic","Czechia","Denmark","Estonia",
+	"Finland","France","Greece","Hungary","Ireland","Italy","Latvia","Lithuania","Luxembourg","Malta","Netherlands",
+	"Poland","Portugal","Romania","Slovakia","Slovenia","Spain","Sweden","Germany"] -%}
+{%- set is_eu = (party_country in EU_COUNTRIES and party_country != home) or (not party_country and party_vat[:2] in EU_CODES and party_vat[:2] != "DE") -%}
+{%- set is_third = party_country and party_country != home and not is_eu -%}
+
+{#- Bank account: field "reybill_bank_account" on the document (or a manual "custom_bank_account") → default → oldest company account -#}
+{%- set chosen = doc.get("reybill_bank_account") or doc.get("custom_bank_account") -%}
+{%- set accounts = frappe.get_all("Bank Account", filters={"is_company_account": 1, "company": doc.company, "disabled": 0},
+	fields=["name", "bank", "iban", "is_default"], order_by="is_default desc, creation asc") -%}
+{%- set acc = (accounts | selectattr("name", "equalto", chosen) | first) if chosen else None -%}
+{%- set acc = acc or (accounts | selectattr("iban") | first) -%}
+{# Bank details on new submitted invoices/dunnings come from the server-owned snapshot. #}
+{%- set frozen_bank = json.loads(doc.get("reybill_bank_snapshot")) if (doc.docstatus in [1, 2] and doc.get("reybill_bank_snapshot")) else None -%}
+{%- if frozen_bank and frozen_bank.company == doc.company -%}
+{%- set acc = {"name": frozen_bank.bank_account, "bank": frozen_bank.bank_name, "iban": frozen_bank.iban} if frozen_bank.bank_account else None -%}
+{%- endif -%}
+{%- set account_holder = frozen_bank.account_holder if (frozen_bank and frozen_bank.company == doc.company) else company.company_name -%}
+{%- set iban = ((acc.iban if acc else "") or "") | replace(" ", "") | upper -%}
+{%- set bank = frappe.db.get_value("Bank", acc.bank, ["bank_name", "swift_number"], as_dict=1) if (acc and acc.bank) else None -%}
+{%- set bic = ((bank.swift_number if bank else "") or "") | replace(" ", "") | upper -%}
+{%- set bank_name = (bank.bank_name if bank else "") or (acc.bank if acc else "") -%}
+{%- if frozen_bank and frozen_bank.company == doc.company -%}
+{%- set bic = frozen_bank.bic -%}
+{%- set bank_name = frozen_bank.bank_name -%}
+{%- endif -%}
+{%- set ns_iban = namespace(r=0, s="") -%}
+{%- set ALNUM = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ" -%}
+{%- for ch in (iban[4:] ~ iban[:4]) -%}
+	{%- set val = ALNUM.find(ch) -%}
+	{%- set ns_iban.r = (ns_iban.r * (100 if val >= 10 else 10) + val) % 97 if val >= 0 else -999 -%}
+{%- endfor -%}
+{%- set iban_ok = iban | length >= 15 and ns_iban.r == 1 -%}
+{%- for i in range(0, iban | length, 4) -%}{%- set ns_iban.s = ns_iban.s ~ iban[i:i + 4] ~ " " -%}{%- endfor -%}
+{%- set iban_formatted = ns_iban.s | trim -%}
+
+{#- -----------------------------------------------------------------------------
+  ITEMS: goods vs. services (Item › Maintain Stock)
+----------------------------------------------------------------------------- -#}
+{%- set rows = doc.get("items") or doc.get("locations") or [] -%}
+{%- set ns_g = namespace(goods=False, services=False) -%}{%- set item_goods = {} -%}
+{%- for it in rows -%}
+	{%- set g = it.item_code and frappe.db.get_value("Item", it.item_code, "is_stock_item") -%}
+	{%- set _x = item_goods.update({it.idx: g}) -%}
+	{%- if g -%}{%- set ns_g.goods = True -%}{%- else -%}{%- set ns_g.services = True -%}{%- endif -%}
+{%- endfor -%}
+{%- set has_goods = ns_g.goods -%}
+{%- set kind = "both" if (ns_g.goods and ns_g.services) else ("goods" if ns_g.goods else "services") -%}
+
+{#- -----------------------------------------------------------------------------
+  VAT BREAKDOWN per rate (7 % / 19 %) — Sales Invoice, Sales Order, Purchase Order
+----------------------------------------------------------------------------- -#}
+{%- set net_by_rate = {} -%}{%- set tax_by_rate = {} -%}{%- set item_rate = {} -%}{%- set other_taxes = [] -%}
+{%- for tx in (doc.get("taxes") or []) if ((tx.tax_amount_after_discount_amount or tx.tax_amount) or tx.rate) and tx.get("category") != "Valuation" -%}
+	{%- set sign = -1 if tx.get("add_deduct_tax") == "Deduct" else 1 -%}
+	{%- set amount = sign * (tx.tax_amount_after_discount_amount or tx.tax_amount or 0) -%}
+	{%- if tx.charge_type != "On Net Total" -%}
+		{%- set _x = other_taxes.append({"label": tx.description, "tax": amount}) -%}
+	{%- else -%}
+		{%- set row_net = {} -%}
+		{%- for it in rows -%}
+			{%- set rates = json.loads(it.item_tax_rate) if it.get("item_tax_rate") else {} -%}
+			{%- set r = (rates.get(tx.account_head, tx.rate) or 0) | float -%}
+			{%- set _x = item_rate.update({it.idx: (item_rate.get(it.idx, 0)) + r}) -%}
+			{%- if r -%}{%- set _x = row_net.update({r: row_net.get(r, 0) + (it.net_amount or 0)}) -%}{%- endif -%}
+		{%- endfor -%}
+		{%- set ns_t = namespace(sum=0, big=None) -%}
+		{%- for r, n in row_net | dictsort -%}
+			{%- set v = (sign * n * r / 100) | round(2) -%}
+			{%- set _x = net_by_rate.update({r: net_by_rate.get(r, 0) + n}) -%}
+			{%- set _x = tax_by_rate.update({r: tax_by_rate.get(r, 0) + v}) -%}
+			{%- set ns_t.sum = ns_t.sum + v -%}
+			{%- if ns_t.big is none or n > row_net[ns_t.big] -%}{%- set ns_t.big = r -%}{%- endif -%}
+		{%- endfor -%}
+		{%- if ns_t.big is not none -%}
+			{%- set _x = tax_by_rate.update({ns_t.big: tax_by_rate[ns_t.big] + (amount - ns_t.sum) | round(2)}) -%}
+		{%- endif -%}
+	{%- endif -%}
+{%- endfor -%}
+{%- set multi_rate = net_by_rate | length > 1 -%}
+{%- set has_discount = rows | selectattr("discount_percentage") | list | length > 0 -%}
+{%- set vat_total = tax_by_rate.values() | sum -%}
+{%- set has_taxes_table = doc.get("taxes") is not none -%}
+{%- set zero_vat = has_taxes_table and (vat_total | abs) < 0.005 and ((doc.get("net_total") or 0) | abs) >= 0.01 -%}
+{%- set show_eur_vat = cur != "EUR" and (company.default_currency or "EUR") == "EUR" and (vat_total | abs) >= 0.005 -%}
+
+{#- Tax case + mandatory notes (sales documents). Force a case with the Tax Category —
+    its name only has to CONTAIN: "Kleinunternehmer" · "Reverse Charge"/"13b" · "Innergemeinschaft" · "Ausfuhr"/"Export"/"Drittland" -#}
+{%- set cat = (doc.get("tax_category") or "") | lower -%}
+{%- if "kleinunternehmer" in cat -%}{%- set case = "ku" -%}
+{%- elif "reverse" in cat or "13b" in cat -%}{%- set case = "rc" -%}
+{%- elif "innergemeinschaft" in cat -%}{%- set case = "igl" -%}
+{%- elif "ausfuhr" in cat or "export" in cat or "drittland" in cat -%}{%- set case = "export" -%}
+{%- elif zero_vat and is_eu -%}{%- set case = "eu" -%}
+{%- elif zero_vat and is_third -%}{%- set case = "export" -%}
+{%- elif zero_vat -%}{%- set case = "unknown" -%}
+{%- else -%}{%- set case = "" -%}{%- endif -%}
+{%- set tax_notes = [] -%}
+{%- if case == "ku" -%}{%- set _x = tax_notes.append(t.note_ku) -%}
+{%- elif case == "rc" -%}{%- set _x = tax_notes.append(t.note_rc_eu if is_eu else t.note_rc) -%}
+{%- elif case == "igl" -%}{%- set _x = tax_notes.append(t.note_igl) -%}
+{%- elif case == "eu" -%}
+	{%- if ns_g.goods -%}{%- set _x = tax_notes.append(t.note_igl) -%}{%- endif -%}
+	{%- if ns_g.services -%}{%- set _x = tax_notes.append(t.note_rc_eu) -%}{%- endif -%}
+{%- elif case == "export" -%}
+	{%- if ns_g.goods -%}{%- set _x = tax_notes.append(t.note_export) -%}{%- endif -%}
+	{%- if ns_g.services -%}{%- set _x = tax_notes.append(t.note_abroad) -%}{%- endif -%}
+{%- endif -%}
+{%- set show_customs = is_eu or is_third or case in ["igl", "eu", "export"] -%}
+
+{#- Checks shared by all customer/supplier documents (preview only) -#}
+{%- set base_checks = [] -%}
+{%- if not tax_id -%}{%- set _x = base_checks.append(t.chk_tax_id) -%}{%- endif -%}
+{%- if not (company.registration_details or "") | trim -%}{%- set _x = base_checks.append(t.chk_register) -%}{%- endif -%}
+{%- if not company_address -%}{%- set _x = base_checks.append(t.chk_company_addr) -%}{%- endif -%}
+{%- if party and not party_address and not doc.get("address_display") -%}{%- set _x = base_checks.append(t.chk_party_addr) -%}{%- endif -%}
+{%- set tax_checks = [] -%}
+{%- if case in ["rc", "igl", "eu"] and not party_vat -%}{%- set _x = tax_checks.append(t.chk_cust_vat) -%}{%- endif -%}
+{%- if case in ["igl", "eu"] and tax_id and not tax_id_is_vat -%}{%- set _x = tax_checks.append(t.chk_own_vat) -%}{%- endif -%}
+{%- if case == "unknown" -%}{%- set _x = tax_checks.append(t.chk_unknown) -%}{%- endif -%}
+{%- if case in ["ku", "rc", "igl", "export"] and not zero_vat and ((doc.get("net_total") or 0) | abs) >= 0.01 -%}{%- set _x = tax_checks.append(t.chk_mismatch.format(doc.tax_category)) -%}{%- endif -%}
+
+{#- Wholesale references -#}
+{%- set weight_uom = (rows | selectattr("weight_uom") | map(attribute="weight_uom") | first) or "kg" -%}
+{%- set delivery_details = [] -%}
+{%- if doc.get("incoterm") -%}{%- set _x = delivery_details.append(t.incoterm.format(doc.incoterm ~ ((" " ~ doc.named_place) if doc.get("named_place") else ""))) -%}{%- endif -%}
+{%- if (doc.get("total_net_weight") or 0) > 0 -%}{%- set _x = delivery_details.append(t.net_weight.format(qty(doc.total_net_weight) ~ " " ~ unit(weight_uom))) -%}{%- endif -%}
+
+{#- =============================================================================
+  BUILDING BLOCKS
+============================================================================= -#}
+{%- macro stamp() -%}
+{%- if doc.docstatus == 0 %} <span class="rb-stamp">{{ t.draft }}</span>{% elif doc.docstatus == 2 %} <span class="rb-stamp">{{ t.cancelled }}</span>{% endif -%}
+{%- endmacro -%}
+
+{%- macro greeting(contact_person) -%}
+{%- set ct = frappe.db.get_value("Contact", contact_person, ["salutation", "gender", "first_name", "last_name"], as_dict=1) if contact_person else None -%}
+{%- if ct and ct.last_name -%}
+	{%- set sal = (ct.salutation or "") | lower -%}
+	{%- set title = t.dr if sal in ["dr", "dr."] else (t.prof if sal in ["prof", "prof."] else "") -%}
+	{%- if sal in ["mr", "herr", "master"] or ct.gender == "Male" -%}{{ t.greet_mr.format(title ~ ct.last_name) }}
+	{%- elif sal in ["ms", "mrs", "miss", "madam", "frau"] or ct.gender == "Female" -%}{{ t.greet_ms.format(title ~ ct.last_name) }}
+	{%- else -%}{{ t.greet_neutral.format(title ~ ((ct.first_name or "") ~ " " ~ ct.last_name) | trim) }}{%- endif -%}
+{%- else -%}{{ t.greet_none }}{%- endif -%}
+{%- endmacro -%}
+
+{%- macro checks(items) -%}
+{%- if items %}
+<div class="rb-check hidden-pdf"><strong>{{ t.chk_head }}</strong>
+	<ul>{% for c in items %}<li>{{ c }}</li>{% endfor %}</ul>
+</div>
+{%- endif %}
+{%- endmacro -%}
+
+{%- macro head() -%}
+<div class="rb-head">
+	<div class="rb-head-name">{{ company.company_name }}</div>
+	{%- if company.company_logo %}<img class="rb-logo" src="{{ company.company_logo }}" alt="">{% endif %}
+</div>
+{%- endmacro -%}
+
+{#- Address window (DIN 5008) + info block. info = list of [label, value] pairs (value may contain HTML). -#}
+{%- macro letter(name, contact, address_name, address_display, info) -%}
+<table class="rb-letter"><tr>
+	<td class="rb-address">
+		<div class="rb-return">{{ ([company.company_name, address(company_address, " · ", True) | trim] | select | join(" · ")) }}</div>
+		<div>{{ name or "" }}</div>
+		{%- if contact and contact != name %}<div>{{ t.attn }} {{ contact }}</div>{% endif %}
+		{%- if address_name %}
+		<div>{{ address(address_name, "</div><div>") }}</div>
+		{%- elif address_display %}
+		<div>{{ address_display }}</div>
+		{%- endif %}
+	</td>
+	<td class="rb-info-cell">
+		<table class="rb-info">
+		{%- for row in info if row[1] %}
+			<tr><td>{{ row[0] }}</td><td>{{ row[1] }}</td></tr>
+		{%- endfor %}
+		</table>
+	</td>
+</tr></table>
+{%- endmacro -%}
+
+{#- Line details: EAN, customer/supplier article no., batch + best-before, delivery note, customs -#}
+{%- macro item_meta(item, dn_ref=False, own_code_label=None, own_code=None) -%}
+{%- set im = frappe.db.get_value("Item", item.item_code, ["customs_tariff_number", "country_of_origin"], as_dict=1) if item.item_code else None -%}
+{%- set ean = item.get("barcode") or (frappe.db.get_value("Item Barcode", {"parent": item.item_code}, "barcode") if item.item_code else None) -%}
+{%- set bsrc = item if (item.get("batch_no") or item.get("serial_and_batch_bundle"))
+	else (frappe.db.get_value("Delivery Note Item", item.dn_detail, ["batch_no", "serial_and_batch_bundle"], as_dict=1) if item.get("dn_detail") else None) -%}
+{%- set batches = [] -%}
+{%- if bsrc and bsrc.batch_no -%}{%- set _x = batches.append(bsrc.batch_no) -%}
+{%- elif bsrc and bsrc.serial_and_batch_bundle -%}
+	{%- for e in frappe.get_all("Serial and Batch Entry", filters={"parent": bsrc.serial_and_batch_bundle}, fields=["batch_no"]) if e.batch_no -%}{%- set _x = batches.append(e.batch_no) -%}{%- endfor -%}
+{%- endif -%}
+{%- set meta = [] -%}
+{%- if ean %}{% set _x = meta.append(t.ean ~ " " ~ ean) %}{% endif -%}
+{%- if own_code %}{% set _x = meta.append(own_code_label ~ " " ~ own_code) %}{% endif -%}
+{%- for b in batches | unique -%}
+	{%- set exp = frappe.db.get_value("Batch", b, "expiry_date") -%}
+	{%- set _x = meta.append(t.batch ~ " " ~ b ~ ((" · " ~ t.bbd ~ " " ~ dt(exp)) if exp else "")) -%}
+{%- endfor -%}
+{%- if dn_ref and item.get("delivery_note") %}{% set _x = meta.append(t.dn_short ~ " " ~ item.delivery_note) %}{% endif -%}
+{%- if show_customs and im and im.customs_tariff_number %}{% set _x = meta.append(t.hs ~ " " ~ im.customs_tariff_number) %}{% endif -%}
+{%- if show_customs and im and im.country_of_origin %}{% set _x = meta.append(t.origin ~ " " ~ (frappe.db.get_value("Country", im.country_of_origin, "code") or im.country_of_origin) | upper) %}{% endif -%}
+{%- if meta %}<div class="rb-meta">{{ meta | map("replace", " ", " ") | join(" · ") }}</div>{% endif -%}
+{%- endmacro -%}
+
+{%- macro item_text(item) -%}
+<strong>{{ item.item_name }}</strong>
+{%- if item.description and (item.description | striptags | trim) != item.item_name %}<div class="rb-desc">{{ item.description }}</div>{% endif %}
+{%- endmacro -%}
+
+{%- macro uom_cell(item) -%}
+{{ unit(item.uom) }}
+{%- if item.stock_uom and item.uom != item.stock_uom and (item.conversion_factor or 1) != 1 %}<div class="rb-muted">{{ t.each }} {{ qty(item.conversion_factor) }} {{ unit(item.stock_uom) }}</div>{% endif %}
+{%- endmacro -%}
+
+{#- VAT rows for the totals table (between net total and grand total) -#}
+{%- macro vat_rows() -%}
+{%- for r, n in net_by_rate | dictsort %}
+<tr><td>{{ t.vat_line.format(pct(r), money(n)) }}</td><td class="rb-num">{{ money(tax_by_rate[r]) }}</td></tr>
+{%- endfor %}
+{%- if zero_vat %}
+<tr><td>{{ t.vat }}</td><td class="rb-num">{{ money(0) }}</td></tr>
+{%- endif %}
+{%- for o in other_taxes %}
+<tr><td>{{ o.label }}</td><td class="rb-num">{{ money(o.tax) }}</td></tr>
+{%- endfor %}
+{%- endmacro -%}
+
+{%- macro discount_rows() -%}
+{%- if ((doc.total or 0) - (doc.net_total or 0)) | round(2) != 0 %}
+<tr><td>{{ t.less_discount }}{% if doc.get("additional_discount_percentage") %} {{ pct(doc.additional_discount_percentage) }}{% endif %}</td><td class="rb-num">{{ money(doc.net_total - doc.total) }}</td></tr>
+<tr><td>{{ t.net_amount }}</td><td class="rb-num">{{ money(doc.net_total) }}</td></tr>
+{%- endif %}
+{%- endmacro -%}
+
+{%- macro tax_notes_block() -%}
+{%- if tax_notes %}<div class="rb-taxnote">{% for n in tax_notes %}<div>{{ n }}</div>{% endfor %}</div>{% endif -%}
+{%- endmacro -%}
+
+{%- macro payment_terms() -%}
+{%- set sched = doc.get("payment_schedule") or [] -%}
+{%- if sched | length > 1 %}
+<div class="rb-terms"><strong>{{ t.payment_terms }}</strong>
+	{%- for ps in sched %}<div>{{ t.pt_row.format(money(ps.payment_amount), dt(ps.due_date)) }}</div>{% endfor %}
+</div>
+{%- endif %}
+{%- endmacro -%}
+
+{#- Payment box with bank details + GiroCode. extra = list of HTML lines shown under the payment sentence. -#}
+{%- macro pay_box(amount, due, reference, ref_label, extra=[], account_currency=None) -%}
+{%- set show_qr = acc and iban_ok and amount >= 0.01 and cur == "EUR" and (account_currency or cur) == "EUR" -%}
+<table class="rb-pay"><tr>
+	<td class="rb-pay-text">
+		<p class="rb-paytext">{{ (t.pay_text if acc else t.pay_text_noacc).format("<strong>" ~ money(amount) ~ "</strong>",
+			t.pay_by.format("<strong>" ~ dt(due) ~ "</strong>") if due else "", ref_label) }}</p>
+		{%- for line in extra %}<p class="rb-paytext">{{ line }}</p>{% endfor %}
+		{%- if acc %}
+		<table class="rb-bank">
+			<tr><td>{{ t.holder }}</td><td>{{ account_holder }}</td></tr>
+			<tr><td>{{ t.bank }}</td><td>{{ bank_name }}</td></tr>
+			<tr><td>IBAN</td><td><strong>{{ iban_formatted }}</strong></td></tr>
+			{%- if bic %}<tr><td>BIC</td><td>{{ bic }}</td></tr>{% endif %}
+			<tr><td>{{ t.reference }}</td><td>{{ reference }}</td></tr>
+		</table>
+		{%- endif %}
+	</td>
+	{%- if show_qr %}
+	<td class="rb-qr">
+		{{ qr_svg(["BCD", "002", "1", "SCT", bic, account_holder[:70], iban, "EUR" ~ "%.2f" | format(amount), "", "", reference[:140]] | join("\n")) }}
+		<div class="rb-qr-caption">{{ t.qr_caption }}</div>
+	</td>
+	{%- endif %}
+</tr></table>
+{%- if not show_qr %}
+<div class="rb-warning hidden-pdf"><strong>{{ t.qr_head }}</strong>
+	<ul>
+	{%- if not acc %}<li>{{ t.qr_no_bank.format(doc.company) }}</li>{% endif %}
+	{%- if acc and not iban_ok %}<li>{{ t.qr_bad_iban.format(acc.name, iban or "–") }}</li>{% endif %}
+	{%- if cur != "EUR" or (account_currency or cur) != "EUR" %}<li>{{ t.qr_eur.format(cur) }}</li>{% endif %}
+	{%- if amount < 0.01 %}<li>{{ t.qr_nothing }}</li>{% endif %}
+	</ul>
+</div>
+{%- endif %}
+{%- endmacro -%}
+
+{%- macro closing() -%}
+<p class="rb-closing">{{ t.closing }}<br>{{ company.company_name }}</p>
+{%- endmacro -%}
+
+{#- Footer repeated on every PDF page (company, contact, bank, tax/register) -#}
+{%- macro footer() -%}
+<div id="footer-html" class="visible-pdf">
+	<div class="rb-footer">
+		<div class="rb-footer-col"><strong>{{ company.company_name }}</strong><br>{{ address(company_address, "<br>") }}</div>
+		<div class="rb-footer-col">
+			{%- if company.phone_no %}{{ t.phone }} {{ company.phone_no }}<br>{% endif %}
+			{%- if company.email %}{{ company.email }}<br>{% endif %}
+			{%- if company.website %}{{ company.website | replace("https://", "") | replace("http://", "") }}{% endif %}
+		</div>
+		<div class="rb-footer-col">
+			{%- if acc %}{{ bank_name }}<br>IBAN {{ iban_formatted }}<br>{% if bic %}BIC {{ bic }}{% endif %}{% endif %}
+		</div>
+		<div class="rb-footer-col">
+			{%- if tax_id %}{{ tax_label }} {{ tax_id }}<br>{% endif %}
+			{%- if company.registration_details %}{{ company.registration_details | trim | replace("\n", "<br>") }}{% endif %}
+		</div>
+	</div>
+	<div class="rb-page"><span class="page" data-label="{{ t.page }}&nbsp;"></span><span class="topage" data-label="&nbsp;{{ t.of }}&nbsp;"></span></div>
+</div>
+{%- endmacro -%}
+
+{#- Simple footer for internal warehouse papers -#}
+{%- macro footer_internal() -%}
+<div id="footer-html" class="visible-pdf">
+	<div class="rb-footer rb-footer-internal"><div class="rb-footer-col">{{ company.company_name }} · {{ doc.name }}</div></div>
+	<div class="rb-page"><span class="page" data-label="{{ t.page }}&nbsp;"></span><span class="topage" data-label="&nbsp;{{ t.of }}&nbsp;"></span></div>
+</div>
+{%- endmacro -%}
+
+{#- -----------------------------------------------------------------------------
+  GiroCode / EPC QR (ISO 18004, byte mode, error correction M, versions 1–13)
+  Pure Jinja: no external service, no JavaScript. Output: inline SVG.
+----------------------------------------------------------------------------- -#}
+{%- macro qr_svg(text, size_mm=30) -%}
+{%- set B = text.encode("utf-8") | list -%}
+{#- version: [EC codewords per block, data codewords per block] for level M -#}
+{%- set T = {1:[10,[16]], 2:[16,[28]], 3:[26,[44]], 4:[18,[32,32]], 5:[24,[43,43]],
+	6:[16,[27,27,27,27]], 7:[18,[31,31,31,31]], 8:[22,[38,38,39,39]], 9:[22,[36,36,36,37,37]],
+	10:[26,[43,43,43,43,44]], 11:[30,[50,51,51,51,51]], 12:[22,[36,36,36,36,36,36,37,37]],
+	13:[22,[37,37,37,37,37,37,37,37,38]]} -%}
+{%- set AL = {1:[], 2:[6,18], 3:[6,22], 4:[6,26], 5:[6,30], 6:[6,34], 7:[6,22,38], 8:[6,24,42],
+	9:[6,26,46], 10:[6,28,50], 11:[6,30,54], 12:[6,32,58], 13:[6,34,62]} -%}
+{%- set VI = {7:31892, 8:34236, 9:39577, 10:42195, 11:48118, 12:51042, 13:55367} -%}
+{%- set ns = namespace(v=0, x=0, i=0, gen=[1]) -%}
+{%- for v in range(1, 14) if ns.v == 0 -%}
+	{%- if 4 + (8 if v < 10 else 16) + 8 * (B | length) <= 8 * (T[v][1] | sum) -%}{%- set ns.v = v -%}{%- endif -%}
+{%- endfor -%}
+{%- if ns.v -%}
+{%- set V = ns.v -%}{%- set EC = T[V][0] -%}{%- set BL = T[V][1] -%}{%- set CAP = BL | sum -%}
+{%- set S = 17 + 4 * V -%}
+{#- XOR via 4-bit lookup table (Jinja has no bit operators) -#}
+{%- set NX = [] -%}
+{%- for a in range(16) -%}{%- for b in range(16) -%}
+	{%- set _ = NX.append((a % 2 + b % 2) % 2 + ((a // 2 % 2 + b // 2 % 2) % 2) * 2 + ((a // 4 % 2 + b // 4 % 2) % 2) * 4 + ((a // 8 % 2 + b // 8 % 2) % 2) * 8) -%}
+{%- endfor -%}{%- endfor -%}
+{#- GF(256) exp/log tables, polynomial 0x11D -#}
+{%- set EXP = [] -%}{%- set LOG = {} -%}{%- set ns.x = 1 -%}
+{%- for i in range(255) -%}
+	{%- set _ = EXP.append(ns.x) -%}{%- set _ = LOG.update({ns.x: i}) -%}
+	{%- set y = ns.x * 2 -%}
+	{%- if y >= 256 -%}{%- set y = y - 256 -%}{%- set y = NX[(y // 16) * 16 + 1] * 16 + NX[(y % 16) * 16 + 13] -%}{%- endif -%}
+	{%- set ns.x = y -%}
+{%- endfor -%}
+{#- bit stream: mode 0100 + length + data + terminator + padding -#}
+{%- set bits = [0, 1, 0, 0] -%}
+{%- set CC = 8 if V < 10 else 16 -%}
+{%- for k in range(CC - 1, -1, -1) -%}{%- set _ = bits.append((B | length) // 2 ** k % 2) -%}{%- endfor -%}
+{%- for byte in B -%}{%- for k in range(7, -1, -1) -%}{%- set _ = bits.append(byte // 2 ** k % 2) -%}{%- endfor -%}{%- endfor -%}
+{%- for k in range([4, CAP * 8 - bits | length] | min) -%}{%- set _ = bits.append(0) -%}{%- endfor -%}
+{%- for k in range((8 - bits | length % 8) % 8) -%}{%- set _ = bits.append(0) -%}{%- endfor -%}
+{%- set DATA = [] -%}
+{%- for i in range(0, bits | length, 8) -%}
+	{%- set _ = DATA.append(bits[i]*128 + bits[i+1]*64 + bits[i+2]*32 + bits[i+3]*16 + bits[i+4]*8 + bits[i+5]*4 + bits[i+6]*2 + bits[i+7]) -%}
+{%- endfor -%}
+{%- for p in range(CAP - DATA | length) -%}{%- set _ = DATA.append([236, 17][p % 2]) -%}{%- endfor -%}
+{#- Reed-Solomon generator polynomial -#}
+{%- for i in range(EC) -%}
+	{%- set new = [] -%}
+	{%- for j in range(ns.gen | length + 1) -%}
+		{%- set a = ns.gen[j] if j < ns.gen | length else 0 -%}
+		{%- set c = ns.gen[j - 1] if j > 0 else 0 -%}
+		{%- set b = EXP[(LOG[c] + i) % 255] if c else 0 -%}
+		{%- set _ = new.append(NX[(a // 16) * 16 + b // 16] * 16 + NX[(a % 16) * 16 + b % 16]) -%}
+	{%- endfor -%}
+	{%- set ns.gen = new -%}
+{%- endfor -%}
+{%- set G = ns.gen -%}
+{#- split into blocks, compute EC codewords -#}
+{%- set DB = [] -%}{%- set EB = [] -%}{%- set ns.i = 0 -%}
+{%- for dl in BL -%}
+	{%- set blk = DATA[ns.i : ns.i + dl] -%}{%- set ns.i = ns.i + dl -%}
+	{%- set R = {} -%}
+	{%- for j in range(dl + EC) -%}{%- set _ = R.update({j: blk[j] if j < dl else 0}) -%}{%- endfor -%}
+	{%- for i in range(dl) -%}
+		{%- set coef = R[i] -%}
+		{%- if coef -%}
+			{%- for j in range(1, EC + 1) -%}
+				{%- set a = R[i + j] -%}
+				{%- set b = EXP[(LOG[G[j]] + LOG[coef]) % 255] if G[j] else 0 -%}
+				{%- set _ = R.update({i + j: NX[(a // 16) * 16 + b // 16] * 16 + NX[(a % 16) * 16 + b % 16]}) -%}
+			{%- endfor -%}
+		{%- endif -%}
+	{%- endfor -%}
+	{%- set ecb = [] -%}{%- for j in range(EC) -%}{%- set _ = ecb.append(R[dl + j]) -%}{%- endfor -%}
+	{%- set _ = DB.append(blk) -%}{%- set _ = EB.append(ecb) -%}
+{%- endfor -%}
+{#- interleave -#}
+{%- set CW = [] -%}
+{%- for i in range(BL | max) -%}{%- for blk in DB -%}{%- if i < blk | length -%}{%- set _ = CW.append(blk[i]) -%}{%- endif -%}{%- endfor -%}{%- endfor -%}
+{%- for i in range(EC) -%}{%- for blk in EB -%}{%- set _ = CW.append(blk[i]) -%}{%- endfor -%}{%- endfor -%}
+{#- matrix: M = module colour, F = function module (key = y*S + x) -#}
+{%- set M = {} -%}{%- set F = {} -%}
+{%- for i in range(S) -%}
+	{%- set _ = M.update({6 * S + i: (i + 1) % 2, i * S + 6: (i + 1) % 2}) -%}{%- set _ = F.update({6 * S + i: 1, i * S + 6: 1}) -%}
+{%- endfor -%}
+{%- for c in [[3, 3], [S - 4, 3], [3, S - 4]] -%}
+	{%- for dy in range(-4, 5) -%}{%- for dx in range(-4, 5) -%}
+		{%- set xx = c[0] + dx -%}{%- set yy = c[1] + dy -%}
+		{%- if 0 <= xx < S and 0 <= yy < S -%}
+			{%- set d = [dx | abs, dy | abs] | max -%}
+			{%- set _ = M.update({yy * S + xx: 0 if d in [2, 4] else 1}) -%}{%- set _ = F.update({yy * S + xx: 1}) -%}
+		{%- endif -%}
+	{%- endfor -%}{%- endfor -%}
+{%- endfor -%}
+{%- set P = AL[V] -%}{%- set L = P | length -%}
+{%- for i in range(L) -%}{%- for j in range(L) -%}
+	{%- if not ((i == 0 and j == 0) or (i == 0 and j == L - 1) or (i == L - 1 and j == 0)) -%}
+		{%- for dy in range(-2, 3) -%}{%- for dx in range(-2, 3) -%}
+			{%- set k = (P[j] + dy) * S + P[i] + dx -%}
+			{%- set _ = M.update({k: 0 if [dx | abs, dy | abs] | max == 1 else 1}) -%}{%- set _ = F.update({k: 1}) -%}
+		{%- endfor -%}{%- endfor -%}
+	{%- endif -%}
+{%- endfor -%}{%- endfor -%}
+{#- format information: level M, mask 0 → 0x5412 -#}
+{%- set FMT = 21522 -%}
+{%- for i in range(15) -%}
+	{%- set bit = FMT // 2 ** i % 2 -%}
+	{%- if i < 6 -%}{%- set k1 = i * S + 8 -%}{%- elif i < 8 -%}{%- set k1 = (i + 1) * S + 8 -%}{%- elif i == 8 -%}{%- set k1 = 8 * S + 7 -%}{%- else -%}{%- set k1 = 8 * S + 14 - i -%}{%- endif -%}
+	{%- if i < 8 -%}{%- set k2 = 8 * S + S - 1 - i -%}{%- else -%}{%- set k2 = (S - 15 + i) * S + 8 -%}{%- endif -%}
+	{%- set _ = M.update({k1: bit, k2: bit}) -%}{%- set _ = F.update({k1: 1, k2: 1}) -%}
+{%- endfor -%}
+{%- set _ = M.update({(S - 8) * S + 8: 1}) -%}{%- set _ = F.update({(S - 8) * S + 8: 1}) -%}
+{%- if V >= 7 -%}
+	{%- for i in range(18) -%}
+		{%- set bit = VI[V] // 2 ** i % 2 -%}{%- set a = S - 11 + i % 3 -%}{%- set b = i // 3 -%}
+		{%- set _ = M.update({b * S + a: bit, a * S + b: bit}) -%}{%- set _ = F.update({b * S + a: 1, a * S + b: 1}) -%}
+	{%- endfor -%}
+{%- endif -%}
+{#- data placement (zig-zag) with mask 0: (x + y) % 2 == 0 -#}
+{%- set TOTAL = CW | length * 8 -%}{%- set ns.i = 0 -%}
+{%- for right in (range(S - 1, 7, -2) | list) + [5, 3, 1] -%}
+	{%- set up = (right + 1) // 2 % 2 == 0 -%}
+	{%- for vert in range(S) -%}{%- for j in [0, 1] -%}
+		{%- set x = right - j -%}{%- set y = (S - 1 - vert) if up else vert -%}{%- set k = y * S + x -%}
+		{%- if k not in F -%}
+			{%- set bit = 0 -%}
+			{%- if ns.i < TOTAL -%}{%- set bit = CW[ns.i // 8] // 2 ** (7 - ns.i % 8) % 2 -%}{%- set ns.i = ns.i + 1 -%}{%- endif -%}
+			{%- set _ = M.update({k: (1 - bit) if (x + y) % 2 == 0 else bit}) -%}
+		{%- endif -%}
+	{%- endfor -%}{%- endfor -%}
+{%- endfor -%}
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {{ S + 8 }} {{ S + 8 }}" width="{{ size_mm }}mm" height="{{ size_mm }}mm" shape-rendering="crispEdges"><rect width="{{ S + 8 }}" height="{{ S + 8 }}" fill="#fff"/><path fill="#000" d="{%- for y in range(S) -%}{%- for x in range(S) -%}{%- if M[y * S + x] -%}M{{ x + 4 }} {{ y + 4 }}h1v1h-1z{%- endif -%}{%- endfor -%}{%- endfor -%}"/></svg>
+{%- endif -%}
+{%- endmacro -%}

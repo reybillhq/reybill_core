@@ -1,9 +1,9 @@
 [project]
 name = "reybill_core"
 authors = [
-    { name = "ReyBill Ltd", email = "info@reybill.com"}
+    { name = "Reybill", email = "info@reybill.com"}
 ]
-description = "Core branding and platform integration for ReyBill"
+description = "Core branding and platform integration for Reybill"
 requires-python = ">=3.14"
 readme = "README.md"
 dynamic = ["version"]
@@ -17,6 +17,7 @@ build-backend = "flit_core.buildapi"
 
 [tool.bench.frappe-dependencies]
 frappe = ">=16.0.0-dev,<17.0.0"
+erpnext = ">=16.0.0-dev,<17.0.0"
 
 # These dependencies are only installed when developer mode is enabled
 [tool.bench.dev-dependencies]
@@ -27,6 +28,8 @@ frappe = ">=16.0.0-dev,<17.0.0"
 packages = []
 
 [tool.ruff]
+force-exclude = true
+extend-exclude = ["reybill_core/tests/print_offline"]
 line-length = 110
 target-version = "py314"
 

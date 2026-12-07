@@ -1,0 +1,64 @@
+{#- Reybill Pick List — Kommissionierliste, DE/EN. Internal warehouse paper: sorted by location, batch + best-before,
+    tick boxes and signature lines. Shared logic: rb_common.html -#}
+{%- import "reybill_core/templates/print/rb_common.html" as rb with context -%}
+{%- set t = rb.t -%}
+{%- set lines = (doc.locations or []) | sort(attribute="item_code") | sort(attribute="warehouse") -%}
+{%- set orders = lines | selectattr("sales_order") | map(attribute="sales_order") | unique | list -%}
+{%- set purpose_key = "purpose_" ~ (doc.purpose or "") -%}
+
+<div class="rb-doc rb-internal" lang="{{ rb.lang }}">
+	<table class="rb-int-head"><tr>
+		<td>
+			<div class="rb-int-title">{{ t.pl_title }}{{ rb.stamp() }}</div>
+			<div class="rb-int-no">{{ doc.name }}</div>
+		</td>
+		<td class="rb-int-company">{{ rb.company.company_name }}</td>
+	</tr></table>
+
+	<table class="rb-int-info"><tr>
+		<td><span>{{ t.date }}</span>{{ rb.dt(frappe.utils.getdate(doc.creation)) }}</td>
+		<td><span>{{ t.pl_purpose }}</span>{{ t[purpose_key] if purpose_key in t else (doc.purpose or "") }}</td>
+		{%- if doc.customer %}<td><span>{{ t.pl_customer }}</span>{{ doc.customer_name or doc.customer }}</td>{% endif %}
+		{%- if orders %}<td><span>{{ t.pl_orders }}</span>{{ orders | join(", ") }}</td>{% endif %}
+		{%- if doc.parent_warehouse %}<td><span>{{ t.pl_warehouse }}</span>{{ doc.parent_warehouse }}</td>{% endif %}
+		<td><span>{{ t.pl_lines }}</span>{{ lines | length }}</td>
+	</tr></table>
+
+	<table class="rb-items rb-pick">
+		<thead><tr>
+			<th class="rb-c-ok"></th>
+			<th>{{ t.col_loc }}</th><th class="rb-c-art">{{ t.col_art }}</th><th>{{ t.col_desc }}</th>
+			<th>{{ t.col_batch }}</th><th>{{ t.col_bbd }}</th>
+			<th class="rb-num">{{ t.col_qty }}</th><th class="rb-c-uom">{{ t.col_uom }}</th><th class="rb-c-picked">{{ t.col_picked }}</th>
+		</tr></thead>
+		<tbody>
+		{%- for loc in lines %}
+			{%- set batches = [] -%}
+			{%- if loc.batch_no -%}{%- set _x = batches.append(loc.batch_no) -%}
+			{%- elif loc.serial_and_batch_bundle -%}
+				{%- for e in frappe.get_all("Serial and Batch Entry", filters={"parent": loc.serial_and_batch_bundle}, fields=["batch_no"]) if e.batch_no -%}{%- set _x = batches.append(e.batch_no) -%}{%- endfor -%}
+			{%- endif -%}
+			{%- set ean = frappe.db.get_value("Item Barcode", {"parent": loc.item_code}, "barcode") if loc.item_code else None -%}
+			<tr>
+				<td class="rb-c-ok"><span class="rb-box"></span></td>
+				<td class="rb-loc">{{ loc.warehouse or "" }}</td>
+				<td class="rb-c-art">{{ loc.item_code }}</td>
+				<td><strong>{{ loc.item_name }}</strong>{% if ean %}<div class="rb-meta">{{ t.ean }}&nbsp;{{ ean }}</div>{% endif %}</td>
+				<td class="rb-nowrap">{{ batches | unique | join("<br>") }}</td>
+				<td class="rb-nowrap">
+					{%- for b in batches | unique %}{{ rb.dt(frappe.db.get_value("Batch", b, "expiry_date")) }}{% if not loop.last %}<br>{% endif %}{% endfor -%}
+				</td>
+				<td class="rb-num rb-strong">{{ rb.qty(loc.qty) }}</td>
+				<td class="rb-c-uom">{{ rb.uom_cell(loc) }}</td>
+				<td class="rb-c-picked"><span class="rb-fill"></span></td>
+			</tr>
+		{%- endfor %}
+		</tbody>
+	</table>
+
+	<table class="rb-sign-table rb-int-sign"><tr>
+		<td><div class="rb-sign-line"></div>{{ t.picked_by }} · {{ t.sign_date }}</td>
+		<td><div class="rb-sign-line"></div>{{ t.checked_by }} · {{ t.sign_date }}</td>
+	</tr></table>
+</div>
+{{ rb.footer_internal() }}

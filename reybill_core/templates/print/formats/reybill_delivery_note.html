@@ -1,0 +1,75 @@
+{#- Reybill Delivery Note — Lieferschein / Rücklieferschein, DE/EN. No prices. Shared logic: rb_common.html -#}
+{%- import "reybill_core/templates/print/rb_common.html" as rb with context -%}
+{%- set t = rb.t -%}
+{%- set orders = doc.items | selectattr("against_sales_order") | map(attribute="against_sales_order") | unique | list -%}
+{#- Window shows where the goods go: shipping address if set, otherwise the customer address -#}
+{%- set deliver_to = doc.shipping_address_name or doc.customer_address -%}
+{%- set bill_to = doc.customer_address if (doc.shipping_address_name and doc.customer_address and doc.shipping_address_name != doc.customer_address) else None -%}
+{%- set window_name = (frappe.db.get_value("Address", doc.shipping_address_name, "address_title") if doc.shipping_address_name else None) or doc.customer_name -%}
+{%- set transport = [] -%}
+{%- if doc.transporter_name %}{% set _x = transport.append(t.carrier ~ ": " ~ doc.transporter_name) %}{% endif -%}
+{%- if doc.lr_no %}{% set _x = transport.append(t.tracking ~ ": " ~ doc.lr_no) %}{% endif -%}
+{%- if doc.vehicle_no %}{% set _x = transport.append(t.vehicle ~ ": " ~ doc.vehicle_no) %}{% endif -%}
+{%- if doc.driver_name %}{% set _x = transport.append(t.driver ~ ": " ~ doc.driver_name) %}{% endif -%}
+{%- set details = rb.delivery_details + transport -%}
+
+<div class="rb-doc rb-dn" lang="{{ rb.lang }}">
+	{{ rb.checks(rb.base_checks) }}
+	{{ rb.head() }}
+	{{ rb.letter(window_name, doc.contact_display, deliver_to, doc.shipping_address or doc.address_display, [
+		[t.dn_no, doc.name],
+		[t.dn_date, rb.dt(doc.posting_date)],
+		[t.customer_no, doc.customer if doc.customer != doc.customer_name else ""],
+		[t.your_po, (doc.po_no ~ ((" " ~ t.dated ~ " " ~ rb.dt(doc.po_date)) if doc.po_date else "")) if doc.po_no else ""],
+		[t.order_no, (orders | join(", ") if orders | length <= 2 else t.see_lines) if orders else ""]
+	]) }}
+
+	{%- if bill_to %}
+	<div class="rb-ship"><span class="rb-muted">{{ t.bill_to }}</span> {{ doc.customer_name }}, {{ rb.address(bill_to, ", ") }}</div>
+	{%- endif %}
+
+	<h1 class="rb-title">{{ t.dn_return_title if doc.is_return else t.dn_title }} {{ doc.name }}{{ rb.stamp() }}</h1>
+	<p class="rb-intro">{{ rb.greeting(doc.contact_person) }}<br>{{ t.dn_return_intro if doc.is_return else t.dn_intro }}</p>
+
+	<table class="rb-items">
+		<thead><tr>
+			<th class="rb-c-pos">{{ t.col_pos }}</th><th class="rb-c-art">{{ t.col_art }}</th><th>{{ t.col_desc }}</th>
+			<th class="rb-num">{{ t.col_qty }}</th><th class="rb-c-uom">{{ t.col_uom }}</th><th class="rb-c-ok">{{ t.col_ok }}</th>
+		</tr></thead>
+		<tbody>
+		{%- for item in doc.items %}
+			<tr>
+				<td class="rb-c-pos">{{ item.idx }}</td>
+				<td class="rb-c-art">{{ item.item_code or "" }}</td>
+				<td>{{ rb.item_text(item) }}{{ rb.item_meta(item, False, t.cust_art, item.customer_item_code) }}</td>
+				<td class="rb-num rb-strong">{{ rb.qty(item.qty | abs) }}</td>
+				<td class="rb-c-uom">{{ rb.uom_cell(item) }}</td>
+				<td class="rb-c-ok"><span class="rb-box"></span></td>
+			</tr>
+		{%- endfor %}
+		</tbody>
+	</table>
+
+	{%- if details %}<div class="rb-details">{{ details | join(" · ") }}</div>{% endif %}
+
+	{%- if doc.instructions %}<div class="rb-terms"><strong>{{ t.remarks }}:</strong> {{ doc.instructions }}</div>{% endif %}
+
+	{%- if not doc.is_return %}
+	<div class="rb-terms">{{ t.dn_inspect }}</div>
+	{%- if rb.has_goods %}<div class="rb-terms">{{ t.retention }}</div>{% endif %}
+	{%- endif %}
+	{%- if doc.terms %}<div class="rb-terms">{{ doc.terms }}</div>{% endif %}
+
+	{%- if not doc.is_return %}
+	<div class="rb-sign">
+		<div class="rb-sign-title">{{ t.sign_title }}</div>
+		<table class="rb-sign-table"><tr>
+			<td><div class="rb-sign-line"></div>{{ t.sign_date }}</td>
+			<td><div class="rb-sign-line"></div>{{ t.sign_name }}</td>
+			<td><div class="rb-sign-line"></div>{{ t.sign_sig }}</td>
+		</tr></table>
+		<div class="rb-remarks"><span>{{ t.remarks }}:</span></div>
+	</div>
+	{%- endif %}
+</div>
+{{ rb.footer() }}

@@ -1,0 +1,75 @@
+{#- Reybill Purchase Order — Bestellung, DE/EN (set Supplier › Print Language = English for foreign suppliers). Shared logic: rb_common.html -#}
+{%- import "reybill_core/templates/print/rb_common.html" as rb with context -%}
+{%- set t = rb.t -%}
+{%- set order_total = doc.grand_total if (doc.disable_rounded_total or not doc.rounded_total) else doc.rounded_total -%}
+{%- set deliver_to = doc.shipping_address or rb.company_address -%}
+{%- set line_dates = doc.items | selectattr("schedule_date") | map(attribute="schedule_date") | map("string") | unique | list -%}
+{%- set show_line_dates = line_dates | length > 1 or (line_dates and line_dates[0] != (doc.schedule_date | string)) -%}
+{%- set foreign = rb.is_eu or rb.is_third -%}
+{%- set checks = rb.base_checks + ([t.chk_po_eu] if (rb.is_eu and not rb.tax_id_is_vat) else []) -%}
+
+<div class="rb-doc" lang="{{ rb.lang }}">
+	{{ rb.checks(checks) }}
+	{{ rb.head() }}
+	{{ rb.letter(doc.supplier_name, doc.contact_display, doc.supplier_address, doc.address_display, [
+		[t.po_no, doc.name],
+		[t.date, rb.dt(doc.transaction_date)],
+		[t.supplier_no, doc.supplier if doc.supplier != doc.supplier_name else ""],
+		[t.po_required, ("<strong>" ~ rb.dt(doc.schedule_date) ~ "</strong>") if doc.schedule_date else ""],
+		[t.your_confirmation, (doc.order_confirmation_no ~ ((" " ~ t.dated ~ " " ~ rb.dt(doc.order_confirmation_date)) if doc.order_confirmation_date else "")) if doc.order_confirmation_no else ""],
+		[t.our_vat, rb.tax_id if (foreign and rb.tax_id_is_vat) else ""]
+	]) }}
+
+	{%- if deliver_to %}
+	<div class="rb-ship"><span class="rb-muted">{{ t.po_deliver_to }}:</span> {{ rb.company.company_name }}, {{ rb.address(deliver_to, ", ") }}</div>
+	{%- endif %}
+
+	<h1 class="rb-title">{{ t.po_title }} {{ doc.name }}{{ rb.stamp() }}</h1>
+	<p class="rb-intro">{{ rb.greeting(doc.contact_person) }}<br>{{ t.po_intro }}</p>
+
+	<table class="rb-items">
+		<thead><tr>
+			<th class="rb-c-pos">{{ t.col_pos }}</th><th class="rb-c-art">{{ t.col_art }}</th><th>{{ t.col_desc }}</th>
+			{%- if show_line_dates %}<th>{{ t.col_date }}</th>{% endif %}
+			<th class="rb-num">{{ t.col_qty }}</th><th class="rb-c-uom">{{ t.col_uom }}</th><th class="rb-num">{{ t.col_price }}</th>
+			{%- if rb.has_discount %}<th class="rb-num">{{ t.col_disc }}</th>{% endif %}
+			{%- if rb.multi_rate %}<th class="rb-num">{{ t.col_vat }}</th>{% endif %}
+			<th class="rb-num">{{ t.col_total }}</th>
+		</tr></thead>
+		<tbody>
+		{%- for item in doc.items %}
+			<tr>
+				<td class="rb-c-pos">{{ item.idx }}</td>
+				<td class="rb-c-art">{{ item.item_code or "" }}</td>
+				<td>{{ rb.item_text(item) }}{{ rb.item_meta(item, False, t.sup_art, item.supplier_part_no) }}</td>
+				{%- if show_line_dates %}<td class="rb-nowrap">{{ rb.dt(item.schedule_date) }}</td>{% endif %}
+				<td class="rb-num">{{ rb.qty(item.qty) }}</td>
+				<td class="rb-c-uom">{{ rb.uom_cell(item) }}</td>
+				<td class="rb-num">{{ rb.money(item.price_list_rate if (rb.has_discount and item.price_list_rate) else item.rate) }}</td>
+				{%- if rb.has_discount %}<td class="rb-num">{% if item.discount_percentage %}{{ rb.pct(item.discount_percentage) }}{% endif %}</td>{% endif %}
+				{%- if rb.multi_rate %}<td class="rb-num">{{ rb.pct(rb.item_rate.get(item.idx, 0)) }}</td>{% endif %}
+				<td class="rb-num">{{ rb.money(item.amount) }}</td>
+			</tr>
+		{%- endfor %}
+		</tbody>
+	</table>
+
+	{%- if rb.delivery_details %}<div class="rb-details">{{ rb.delivery_details | join(" · ") }}</div>{% endif %}
+
+	<table class="rb-totals">
+		<tr><td>{{ t.subtotal }}</td><td class="rb-num">{{ rb.money(doc.total) }}</td></tr>
+		{{ rb.discount_rows() }}
+		{{ rb.vat_rows() }}
+		{%- if not doc.disable_rounded_total and doc.rounding_adjustment %}
+		<tr><td>{{ t.rounding }}</td><td class="rb-num">{{ rb.money(doc.rounding_adjustment) }}</td></tr>
+		{%- endif %}
+		<tr class="rb-grand"><td>{{ t.po_grand }}</td><td class="rb-num">{{ rb.money(order_total) }}</td></tr>
+	</table>
+
+	{{ rb.payment_terms() }}
+	<div class="rb-terms rb-strong-note">{{ t.po_confirm }}</div>
+	{%- if doc.terms %}<div class="rb-terms">{{ doc.terms }}</div>{% endif %}
+
+	{{ rb.closing() }}
+</div>
+{{ rb.footer() }}

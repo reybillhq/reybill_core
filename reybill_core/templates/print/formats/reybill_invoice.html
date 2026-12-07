@@ -1,0 +1,128 @@
+{#- Reybill Invoice — Sales Invoice (Rechnung / Rechnungskorrektur), DE/EN. Shared logic: rb_common.html -#}
+{%- import "reybill_core/templates/print/rb_common.html" as rb with context -%}
+{%- set t = rb.t -%}
+{%- set invoice_total = doc.grand_total if (doc.disable_rounded_total or not doc.rounded_total) else doc.rounded_total -%}
+{%- set pay_amount = (doc.outstanding_amount or 0) if (doc.outstanding_amount or 0) > 0
+	else ((invoice_total - (doc.total_advance or 0)) if doc.docstatus == 0 else 0) -%}
+{%- set paid = doc.docstatus == 1 and not doc.is_return and pay_amount <= 0 -%}
+
+{#- Delivery / service date: item service period → Delivery Note dates → invoice date -#}
+{%- set sdates = doc.items | selectattr("service_start_date") | map(attribute="service_start_date") | list -%}
+{%- set edates = doc.items | selectattr("service_end_date") | map(attribute="service_end_date") | list -%}
+{%- set delivery_notes = doc.items | selectattr("delivery_note") | map(attribute="delivery_note") | unique | list -%}
+{%- set dn_dates = [] -%}
+{%- for dn in delivery_notes -%}{%- set _x = dn_dates.append(frappe.utils.getdate(frappe.db.get_value("Delivery Note", dn, "posting_date"))) -%}{%- endfor -%}
+{%- if sdates and edates -%}{%- set p_from = sdates | map("string") | min -%}{%- set p_to = edates | map("string") | max -%}
+{%- elif dn_dates -%}{%- set p_from = dn_dates | min -%}{%- set p_to = dn_dates | max -%}
+{%- else -%}{%- set p_from = None -%}{%- set p_to = None -%}{%- endif -%}
+{%- set is_range = p_from is not none and (p_from | string) != (p_to | string) -%}
+{%- set service_period = t.same_as_invoice if p_from is none else (rb.dt(p_to) if not is_range else rb.dt(p_from) ~ " – " ~ rb.dt(p_to)) -%}
+{%- set date_label = t["p_" ~ rb.kind] if is_range else t["d_" ~ rb.kind] -%}
+
+{%- set sales_orders = doc.items | selectattr("sales_order") | map(attribute="sales_order") | unique | list -%}
+{%- set ship_to = doc.shipping_address_name if (doc.shipping_address_name and doc.shipping_address_name != doc.customer_address) else None -%}
+
+{%- set checks = rb.base_checks + rb.tax_checks -%}
+{%- if p_from is none and not doc.is_return and not doc.update_stock -%}{%- set checks = checks + [t.chk_date] -%}{%- endif -%}
+
+{%- set dn_html = [] -%}
+{%- if delivery_notes | length <= 2 -%}
+	{%- for dn in delivery_notes -%}{%- set _x = dn_html.append(dn ~ " " ~ t.dated ~ " " ~ rb.dt(frappe.db.get_value("Delivery Note", dn, "posting_date"))) -%}{%- endfor -%}
+{%- else -%}{%- set _x = dn_html.append(t.see_lines) -%}{%- endif -%}
+
+<div class="rb-doc" lang="{{ rb.lang }}">
+	{{ rb.checks(checks) }}
+	{{ rb.head() }}
+	{{ rb.letter(doc.customer_name, doc.contact_display, doc.customer_address, doc.address_display, [
+		[t.credit_no if doc.is_return else t.invoice_no, doc.name],
+		[t.date, rb.dt(doc.posting_date)],
+		[date_label, service_period if not doc.is_return else ""],
+		[t.customer_no, doc.customer if doc.customer != doc.customer_name else ""],
+		[t.your_po, (doc.po_no ~ ((" " ~ t.dated ~ " " ~ rb.dt(doc.po_date)) if doc.po_date else "")) if doc.po_no else ""],
+		[t.order_no, (sales_orders | join(", ") if sales_orders | length <= 2 else t.see_lines) if sales_orders else ""],
+		[t.dn, dn_html | join("<br>")],
+		[t.your_vat, doc.tax_id],
+		[t.due, ("<strong>" ~ rb.dt(doc.due_date) ~ "</strong>") if (doc.due_date and not doc.is_return and not paid) else ""]
+	]) }}
+
+	{%- if ship_to %}
+	<div class="rb-ship"><span class="rb-muted">{{ t.ship_to }}</span>
+		{{ frappe.db.get_value("Address", ship_to, "address_title") or doc.customer_name }}, {{ rb.address(ship_to, ", ") }}</div>
+	{%- endif %}
+
+	{%- if doc.is_return %}
+	<h1 class="rb-title">{{ t.credit_note }} {{ doc.name }}{{ rb.stamp() }}</h1>
+	{%- if doc.return_against %}
+	<p class="rb-intro">{{ t.against.format(doc.return_against, rb.dt(frappe.db.get_value("Sales Invoice", doc.return_against, "posting_date"))) }}</p>
+	{%- endif %}
+	{%- else %}
+	<h1 class="rb-title">{{ t.invoice }} {{ doc.name }}{{ rb.stamp() }}</h1>
+	<p class="rb-intro">{{ rb.greeting(doc.contact_person) }}<br>{{ doc.get("reybill_intro_text") or doc.get("custom_intro_text") or t.inv_intro.format(t[rb.kind ~ "_pl"]) }}</p>
+	{%- endif %}
+
+	<table class="rb-items">
+		<thead><tr>
+			<th class="rb-c-pos">{{ t.col_pos }}</th><th class="rb-c-art">{{ t.col_art }}</th><th>{{ t.col_desc }}</th>
+			<th class="rb-num">{{ t.col_qty }}</th><th class="rb-c-uom">{{ t.col_uom }}</th><th class="rb-num">{{ t.col_price }}</th>
+			{%- if rb.has_discount %}<th class="rb-num">{{ t.col_disc }}</th>{% endif %}
+			{%- if rb.multi_rate %}<th class="rb-num">{{ t.col_vat }}</th>{% endif %}
+			<th class="rb-num">{{ t.col_total }}</th>
+		</tr></thead>
+		<tbody>
+		{%- for item in doc.items %}
+			<tr>
+				<td class="rb-c-pos">{{ item.idx }}</td>
+				<td class="rb-c-art">{{ item.item_code or "" }}</td>
+				<td>{{ rb.item_text(item) }}{{ rb.item_meta(item, delivery_notes | length > 1, t.cust_art, item.customer_item_code) }}</td>
+				<td class="rb-num">{{ rb.qty(item.qty) }}</td>
+				<td class="rb-c-uom">{{ rb.uom_cell(item) }}</td>
+				<td class="rb-num">{{ rb.money(item.price_list_rate if (rb.has_discount and item.price_list_rate) else item.rate) }}</td>
+				{%- if rb.has_discount %}<td class="rb-num">{% if item.discount_percentage %}{{ rb.pct(item.discount_percentage) }}{% endif %}</td>{% endif %}
+				{%- if rb.multi_rate %}<td class="rb-num">{{ rb.pct(rb.item_rate.get(item.idx, 0)) }}</td>{% endif %}
+				<td class="rb-num">{{ rb.money(item.amount) }}</td>
+			</tr>
+		{%- endfor %}
+		</tbody>
+	</table>
+
+	{%- if rb.delivery_details %}<div class="rb-details">{{ rb.delivery_details | join(" · ") }}</div>{% endif %}
+
+	<table class="rb-totals">
+		<tr><td>{{ t.subtotal }}</td><td class="rb-num">{{ rb.money(doc.total) }}</td></tr>
+		{{ rb.discount_rows() }}
+		{{ rb.vat_rows() }}
+		{%- if not doc.disable_rounded_total and doc.rounding_adjustment %}
+		<tr><td>{{ t.rounding }}</td><td class="rb-num">{{ rb.money(doc.rounding_adjustment) }}</td></tr>
+		{%- endif %}
+		<tr class="rb-grand"><td>{{ t.inv_grand_credit if doc.is_return else t.inv_grand }}</td><td class="rb-num">{{ rb.money(invoice_total) }}</td></tr>
+		{%- if rb.show_eur_vat %}
+		<tr class="rb-small"><td>{{ t.vat_eur.format(rb.cur, rb.num(doc.conversion_rate or 0, 6)) }}</td><td class="rb-num">{{ rb.money(doc.base_total_taxes_and_charges, "EUR") }}</td></tr>
+		{%- endif %}
+		{%- if doc.total_advance and not doc.is_return %}
+		<tr><td>{{ t.less_advance }}</td><td class="rb-num">{{ rb.money(-doc.total_advance) }}</td></tr>
+		<tr class="rb-grand"><td>{{ t.amount_due }}</td><td class="rb-num">{{ rb.money(pay_amount) }}</td></tr>
+		{%- endif %}
+	</table>
+
+	{{ rb.tax_notes_block() }}
+
+	{%- if doc.is_return %}
+	<p class="rb-paytext">{{ t.refund.format(rb.money(-invoice_total)) }}</p>
+	{%- elif paid %}
+	<p class="rb-paytext">{{ t.paid }}</p>
+	{%- else %}
+	{%- set skonto = [] -%}
+	{%- for ps in doc.payment_schedule if ps.discount and ps.discount_date -%}
+		{%- set _x = skonto.append(t.skonto.format(rb.dt(ps.discount_date), rb.pct(ps.discount) if ps.discount_type == "Percentage" else rb.money(ps.discount))) -%}
+	{%- endfor -%}
+	{{ rb.pay_box(pay_amount, doc.due_date, t.ref_text.format(doc.name), t.ref_invoice, skonto, doc.party_account_currency) }}
+	{%- endif %}
+
+	{%- if doc.terms %}<div class="rb-terms">{{ doc.terms }}</div>{% endif %}
+	{%- if rb.has_goods and not doc.is_return and "eigentum" not in (doc.terms or "") | lower and "property" not in (doc.terms or "") | lower %}
+	<div class="rb-terms">{{ t.retention }}</div>
+	{%- endif %}
+
+	{{ rb.closing() }}
+</div>
+{{ rb.footer() }}
