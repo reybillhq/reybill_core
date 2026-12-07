@@ -114,7 +114,8 @@ class DesktopMigrationTest(unittest.TestCase):
 		return framework, writes, icons, layouts
 
 	def run_hook(self, framework):
-		self.assertEqual(hooks.after_install, "reybill_core.setup.apply_branding")
+		self.assertIn("reybill_core.setup.apply_branding", hooks.after_install)
+		self.assertIn("reybill_core.print_formats.install", hooks.after_install)
 		self.assertEqual(hooks.after_migrate, hooks.after_install)
 		with patch("reybill_core.desktop.frappe", framework), patch("reybill_core.setup.frappe", framework):
 			apply_branding()

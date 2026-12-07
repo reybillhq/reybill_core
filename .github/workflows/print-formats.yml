@@ -1,0 +1,99 @@
+name: Print formats
+on:
+  pull_request:
+  push:
+    branches: [develop, feature/print-formats-phase1]
+concurrency:
+  group: print-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install jinja2 cairosvg opencv-python-headless numpy
+      - run: python reybill_core/tests/print_offline/test_phase1.py
+      - run: python reybill_core/tests/print_offline/suite_invoice.py reybill_core/templates/print/formats/reybill_invoice.html reybill_core/templates/print/rb_print.css
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      PRINT_TEST_SITE: print-${{ github.run_id }}
+      CI_DB_PASSWORD: test-${{ github.run_id }}
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: test-${{ github.run_id }}
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mariadb-client libmariadb-dev pkg-config redis-tools xvfb ghostscript libcairo2 libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 libfontconfig1 libxrender1 xfonts-base xfonts-75dpi
+          curl --fail --location --output /tmp/wkhtmltox.deb https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-2/wkhtmltox_0.12.6.1-2.jammy_amd64.deb
+          sudo apt-get install -y /tmp/wkhtmltox.deb
+          python -m pip install uv
+          sudo npm install --global yarn
+          python -m pip install frappe-bench
+      - name: Prepare isolated bench
+        run: |
+          bench init --frappe-branch version-16 --python "$(command -v python)" --skip-assets --skip-redis-config-generation /tmp/print-bench
+          cd /tmp/print-bench
+          bench set-config -g redis_cache redis://localhost:6379/0
+          bench set-config -g redis_queue redis://localhost:6379/1
+          bench get-app --skip-assets --branch version-16 erpnext
+          bench get-app --skip-assets "${GITHUB_WORKSPACE}"
+          bench new-site "$PRINT_TEST_SITE" --db-root-username root --db-root-password "$CI_DB_PASSWORD" --admin-password "$(openssl rand -hex 16)" --mariadb-user-host-login-scope='%'
+          bench --site "$PRINT_TEST_SITE" install-app erpnext
+          bench --site "$PRINT_TEST_SITE" install-app reybill_core
+          bench --site "$PRINT_TEST_SITE" set-config allow_tests true
+          bench --site "$PRINT_TEST_SITE" set-config host_name http://127.0.0.1:8000
+          free -h
+          bench build --app frappe
+          free -h
+          bench build --app reybill_core
+          bench pip install opencv-python-headless numpy zxing-cpp
+          bench --site "$PRINT_TEST_SITE" serve --port 8000 --noreload > /tmp/print-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:8000/assets/reybill_core/fonts/inter/Inter-Regular.woff > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --silent --fail http://127.0.0.1:8000/assets/reybill_core/fonts/inter/Inter-Regular.woff > /dev/null
+      - name: Native integration suite
+        env:
+          REYBILL_PRINT_ARTIFACTS: ${{ runner.temp }}/reybill-print-artifacts
+        working-directory: /tmp/print-bench
+        run: bench --site "$PRINT_TEST_SITE" run-tests --module reybill_core.tests.test_print_formats
+
+      - name: Existing contract suites
+        working-directory: /tmp/print-bench/apps/reybill_core
+        run: |
+          /tmp/print-bench/env/bin/python -m unittest discover -s tests -p 'test_*.py'
+          node --test tests/*.test.cjs
+
+      - name: Review PDFs from synthetic native records
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reybill-print-pdfs
+          path: ${{ runner.temp }}/reybill-print-artifacts/*.pdf
+          if-no-files-found: ignore

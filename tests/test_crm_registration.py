@@ -1,11 +1,33 @@
 """Native standalone CRM registration/permission recipes against source, not a site."""
 
 import ast
+import importlib.util
+import json
 import unittest
 from pathlib import Path
 from unittest.mock import Mock
 
 ROOT = Path(__file__).resolve().parents[2]
+CRM_SPEC = importlib.util.find_spec("crm")
+CRM_ROOT = Path(CRM_SPEC.origin).parent if CRM_SPEC else ROOT / "crm/crm"
+BRANDING = (
+	json.loads((CRM_ROOT / "branding.json").read_text())
+	if (CRM_ROOT / "branding.json").is_file()
+	else {"appName": "Frappe CRM", "appIcon": "/assets/crm/images/logo.svg"}
+)
+
+
+def registration_value(node):
+	if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name) and node.value.id == "BRANDING":
+		return BRANDING[ast.literal_eval(node.slice)]
+	if isinstance(node, ast.List):
+		return [registration_value(value) for value in node.elts]
+	if isinstance(node, ast.Dict):
+		return {
+			ast.literal_eval(key): registration_value(value)
+			for key, value in zip(node.keys, node.values, strict=True)
+		}
+	return ast.literal_eval(node)
 
 
 def native_function(path, name, namespace):
@@ -27,32 +49,32 @@ def crm_registration():
 		"add_to_apps_screen",
 	}
 	return {
-		n.targets[0].id: ast.literal_eval(n.value)
-		for n in ast.parse((ROOT / "crm/crm/hooks.py").read_text()).body
+		n.targets[0].id: registration_value(n.value)
+		for n in ast.parse((CRM_ROOT / "hooks.py").read_text()).body
 		if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and n.targets[0].id in names
 	}
 
 
-@unittest.skipUnless((ROOT / "crm/crm/hooks.py").is_file(), "Standalone CRM source is optional")
+@unittest.skipUnless((CRM_ROOT / "hooks.py").is_file(), "Standalone CRM source is optional")
 class CRMRegistrationTest(unittest.TestCase):
-	def test_native_registration_keeps_original_title_route_logo_and_permission(self):
+	def test_native_registration_keeps_configured_title_and_native_route_logo_permission(self):
 		registration = crm_registration()
 		self.assertEqual(registration["app_name"], "crm")
-		self.assertEqual(registration["app_title"], "Frappe CRM")
+		self.assertEqual(registration["app_title"], BRANDING["appName"])
 		entry = registration["add_to_apps_screen"]
 		self.assertEqual(
 			entry,
 			[
 				{
 					"name": "crm",
-					"title": "CRM",
+					"title": BRANDING["appName"],
 					"route": "/crm",
-					"logo": "/assets/crm/images/logo.svg",
+					"logo": BRANDING["appIcon"],
 					"has_permission": "crm.api.check_app_permission",
 				}
 			],
 		)
-		self.assertTrue((ROOT / "crm/crm/public/images/logo.svg").is_file())
+		self.assertTrue((CRM_ROOT / "public" / BRANDING["appIcon"].removeprefix("/assets/crm/")).is_file())
 
 	def test_native_launcher_creation_is_idempotent_and_does_not_need_a_core_owned_duplicate(self):
 		registration = crm_registration()
@@ -77,10 +99,10 @@ class CRMRegistrationTest(unittest.TestCase):
 		self.assertEqual(
 			(document.label, document.app, document.link, document.logo_url),
 			(
-				"Frappe CRM",
+				BRANDING["appName"],
 				"crm",
 				"/crm",
-				"/assets/crm/images/logo.svg",
+				BRANDING["appIcon"],
 			),
 		)
 
@@ -98,5 +120,5 @@ class CRMRegistrationTest(unittest.TestCase):
 				"check_app_permission",
 				{"frappe": framework},
 			)
-			self.assertIs(check("Frappe CRM", "crm"), allowed)
+			self.assertIs(check(registration["app_title"], "crm"), allowed)
 			framework.call.assert_called_once_with("crm.api.check_app_permission")
