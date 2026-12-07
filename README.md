@@ -1,27 +1,25 @@
-# ReyBill Core
+# Reybill Core
 
 [![Release](https://img.shields.io/github/v/release/reybillhq/reybill_core?label=release&color=9A1D5A)](https://github.com/reybillhq/reybill_core/releases/latest)
-[![Frappe](https://img.shields.io/badge/Frappe-v16-0089ff)](https://frappe.io/framework)
-[![ERPNext](https://img.shields.io/badge/ERPNext-v16-0089ff)](https://erpnext.com)
 [![License: MIT](https://img.shields.io/badge/license-MIT-16a34a)](license.txt)
 
-ReyBill Core brands and integrates the ReyBill platform on **Frappe Framework v16** and **ERPNext v16**. It changes what users see: names, logos, icons, theme, About and Help. It does **not** change Frappe or ERPNext source, technical identities, routes or business behavior.
+Reybill Core provides branding, navigation and business document printing for the **Reybill platform v16**. It provides names, logos, icons, themes, About/Help and shared print formats. It does **not** change upstream platform source, technical identities or routes.
 
 ## Features
 
-- **Icon system 2026** (new in v1.4.0): 34 ReyBill icons for Desk apps, the Accounting workspace and the ReyBill Work workspace, including E-Invoicing and ReyBill CRM. See [Module icons](docs/REYBILL_MODULE_ICONS.md).
-- **Desktop naming and order:** ReyBill Work, ReyBill Settings, ReyBill CRM. Labels are presentation only; internal names stay native.
+- **Icon system 2026** (new in v1.4.0): 34 Reybill icons for Desk apps, the Accounting workspace and the Reybill Work workspace, including E-Invoicing and Reybill CRM. See [Module icons](docs/REYBILL_MODULE_ICONS.md).
+- **Desktop naming and order:** Reybill Work, Reybill Settings, Reybill CRM. Labels are presentation only; internal names stay native.
 - **Branding:** Desk navbar logo (theme-aware), favicon, login, forgot and reset pages, SVG splash, theme, Setup Wizard.
-- **About, Help and Support:** ReyBill About dialog and Support link.
-- **Platform hygiene:** upstream update notices suppressed; the legacy ERPNext CRM workspace hidden; saved Desktop layouts preserved across migrations.
+- **About, Help and Support:** Reybill About dialog and Support link.
+- **Platform hygiene:** upstream update notices suppressed; the legacy CRM workspace hidden; saved Desktop layouts preserved across migrations.
 - **Versioned assets:** every brand asset URL carries the app version and a content hash, so browsers never show stale artwork.
 
 ## Requirements
 
 | Component | Version |
 |---|---|
-| Frappe Framework | v16 (`>=16.0.0-dev,<17.0.0`) |
-| ERPNext | v16 |
+| Platform runtime | v16 (`>=16.0.0-dev,<17.0.0`) |
+| Business modules | v16 |
 | Python | 3.14 |
 
 ## Installation
@@ -31,19 +29,19 @@ cd ~/frappe-bench
 bench get-app https://github.com/reybillhq/reybill_core.git --branch version-16
 bench --site <site> install-app reybill_core
 bench build --app reybill_core
-bench restart
+# Restart your configured web and worker services
 ```
 
 ## Updating
 
 ```bash
 cd ~/frappe-bench/apps/reybill_core
-git fetch --tags && git checkout v1.4.0     # or: git pull (to follow version-16)
+git fetch --tags && git checkout <approved-tag>  # or follow version-16
 cd ~/frappe-bench
 bench --site <site> migrate                 # only if the changelog asks for it
 bench build --app reybill_core
 bench --site <site> clear-cache
-bench restart
+# Restart your configured web and worker services
 ```
 
 `bench build` matters after every update: brand assets and scripts are cached by the browser until the build changes. Upgrade steps for each version are in the [changelog](CHANGELOG.md).
@@ -87,8 +85,8 @@ The Playwright validators in `tests/validate_*.py` run against a test site, with
 ## Contributing
 
 - Work on `develop`; releases are tagged on `version-16`.
-- Never modify Frappe or ERPNext core. Use hooks, boot data, CSS and the existing adapters.
-- Branding changes only touch branding: labels, logos, icons, colors and styling.
+- Never modify upstream platform source. Use hooks, boot data, CSS and the existing adapters.
+- Preserve native permissions, stock and accounting behavior.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
 - Run the tests above, and update the changelog and documentation with every change.
 
@@ -102,3 +100,12 @@ pre-commit install
 ## License
 
 MIT
+
+## Print formats
+
+Phase 1 provides invoices/credit notes, order confirmations, delivery notes,
+dunnings, purchase orders and internal pick lists in German and English.
+Install/migrate synchronizes the six Reybill formats and sets eligible defaults,
+while preserving another custom default. Submitted invoices/dunnings freeze their
+printed bank details. See [Print formats](docs/print-formats/README.md) and the
+[user guide](docs/print-formats/user-guide.md).
