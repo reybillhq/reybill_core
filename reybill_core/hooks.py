@@ -1,9 +1,9 @@
 from reybill_core.branding import branding_asset_url
 
 app_name = "reybill_core"
-app_title = "ReyBill Core"
-app_publisher = "ReyBill Ltd"
-app_description = "Core branding and platform integration for ReyBill"
+app_title = "Reybill Core"
+app_publisher = "Reybill"
+app_description = "Core branding and platform integration for Reybill"
 app_email = "info@reybill.com"
 app_license = "mit"
 
@@ -14,8 +14,8 @@ page_js = {"desktop": "public/js/desktop_naming.js"}
 setup_wizard_requires = "/assets/reybill_core/js/setup_wizard_branding.js"
 # v16 refreshes Navbar Settings after extend_bootinfo; adapt the final Desk context.
 update_website_context = "reybill_core.website.update_website_context"
-after_install = "reybill_core.setup.apply_branding"
-after_migrate = "reybill_core.setup.apply_branding"
+after_install = ["reybill_core.setup.apply_branding", "reybill_core.print_formats.install"]
+after_migrate = ["reybill_core.setup.apply_branding", "reybill_core.print_formats.install"]
 # Official request-dispatch hooks: no setting writes or background-check changes.
 override_whitelisted_methods = {
 	"frappe.utils.change_log.show_update_popup": "reybill_core.update_policy.show_update_popup",
@@ -39,14 +39,14 @@ app_include_js = [
 # Apps
 # ------------------
 
-# required_apps = []
+required_apps = ["erpnext"]
 
 # Each item in the list will be shown as an app in the apps page
 # add_to_apps_screen = [
 # 	{
 # 		"name": "reybill_core",
 # 		"logo": "/assets/reybill_core/logo.png",
-# 		"title": "ReyBill Core",
+# 		"title": "Reybill Core",
 # 		"route": "/reybill_core",
 # 		"has_permission": "reybill_core.api.permission.has_app_permission"
 # 	}
@@ -292,3 +292,17 @@ app_include_js = [
 # ------------
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
+
+# Native print extensions; retain existing branding and platform behavior.
+doctype_js = {
+	doctype: "public/js/print_bank_account.js" for doctype in ("Sales Invoice", "Sales Order", "Dunning")
+}
+doc_events = {
+	doctype: {
+		"validate": "reybill_core.print_formats.banking.validate_bank_account",
+		"before_submit": "reybill_core.print_formats.banking.freeze_bank_details",
+		"before_update_after_submit": "reybill_core.print_formats.banking.protect_bank_snapshot",
+		"before_cancel": "reybill_core.print_formats.banking.protect_bank_snapshot",
+	}
+	for doctype in ("Sales Invoice", "Dunning")
+}
