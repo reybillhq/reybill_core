@@ -59,6 +59,16 @@ class TestPrintFormats(IntegrationTestCase):
 		super().setUpClass()
 		install()
 		frappe.db.set_single_value("Print Settings", "allow_print_for_draft", 1)
+		frappe.db.set_single_value("Stock Settings", "enable_serial_and_batch_no_for_item", 1)
+		# A freshly installed site has not run the setup wizard yet. Keep only the
+		# reference records needed by these fixtures inside the test transaction.
+		for doctype, name, values in (
+			("Warehouse Type", "Transit", {}),
+			("UOM", "Nos", {"uom_name": "Nos", "must_be_whole_number": 1}),
+			("Address Template", "Germany", {"country": "Germany"}),
+		):
+			if not frappe.db.exists(doctype, name):
+				frappe.get_doc({"doctype": doctype, "name": name, **values}).insert()
 		for year in (getdate().year, getdate().year + 1):
 			if not frappe.db.exists(
 				"Fiscal Year",
@@ -129,6 +139,8 @@ class TestPrintFormats(IntegrationTestCase):
 				"All Territories",
 			),
 		):
+			if not frappe.db.exists(doctype, parent):
+				frappe.get_doc({"doctype": doctype, field: parent, "is_group": 1}).insert()
 			frappe.get_doc({"doctype": doctype, field: name, parent_field: parent, "is_group": 0}).insert()
 		cls.price_list = frappe.get_doc(
 			{

@@ -53,6 +53,10 @@ company block; no content is discarded to force one page.
 
 CI is configured for both offline suites and a fresh isolated native installation;
 remote run status is reported in the PR and is not inferred from local results.
+The native fixture setup also supports a site before the setup wizard has run:
+missing warehouse type, UOM, address template and root groups are created through
+native controllers inside the rolled-back test transaction, with batch support
+enabled only for the test transaction.
 The native CI job uploads PDFs rendered exclusively from synthetic test records
 as the `reybill-print-pdfs` artifact for reviewer comparison.
 The reviewer still performs the user-guide browser/physical-print and banking-app
