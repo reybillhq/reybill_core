@@ -60,12 +60,15 @@ class TestPrintFormats(IntegrationTestCase):
 		install()
 		frappe.db.set_single_value("Print Settings", "allow_print_for_draft", 1)
 		frappe.db.set_single_value("Stock Settings", "enable_serial_and_batch_no_for_item", 1)
+		frappe.db.set_single_value("Selling Settings", "allow_multiple_items", 1)
 		# A freshly installed site has not run the setup wizard yet. Keep only the
 		# reference records needed by these fixtures inside the test transaction.
 		for doctype, name, values in (
 			("Warehouse Type", "Transit", {}),
 			("UOM", "Nos", {"uom_name": "Nos", "must_be_whole_number": 1}),
 			("Address Template", "Germany", {"country": "Germany"}),
+			("Party Type", "Customer", {"party_type": "Customer", "account_type": "Receivable"}),
+			("Party Type", "Supplier", {"party_type": "Supplier", "account_type": "Payable"}),
 		):
 			if not frappe.db.exists(doctype, name):
 				frappe.get_doc({"doctype": doctype, "name": name, **values}).insert()
