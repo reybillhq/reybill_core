@@ -88,7 +88,11 @@ Native tests create validated synthetic company/party/item/bank/transaction reco
 and roll them back. They cover default preservation and timestamp idempotence,
 DE/EN native rendering for all six formats, fallback language, 45-line invoice
 footers, paid-code visibility and bank snapshot integrity. Existing Python/Node
-contract suites remain required. See the workflow for CI services and commands.
+contract suites remain required on the supported runtime/business pair
+(16.36.1 / 16.37.0). CI also runs the native print suite on current v16 branches.
+Existing Core desktop adapters are not certified against all current v16 UI API
+changes; that broader compatibility work is outside the print integration.
+See the workflow for CI services, pinned tags and commands.
 Do not commit generated PDFs, sessions, site configuration or test credentials.
 
 ## Deployment and release

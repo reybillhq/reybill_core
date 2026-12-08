@@ -23,8 +23,8 @@ base; the protected release branch was not pushed or tagged.
   Setup/update source contracts also support the current neutral wizard copy,
   progress API and explicit GET call, while retaining loading order, translation
   refresh, error/redirect behavior and the original update policy. Both Python
-  and JavaScript suites were replayed against installed and exact current v16
-  reference files without changing upstream source.
+  and JavaScript setup/update contract cases were also replayed against exact
+  current v16 reference files without changing upstream source.
 - JavaScript contracts: **29 tests, all pass**, including duplicate-handler and
   company-filter/clear checks for the new bank selector.
 - Full pre-commit passes: whitespace/conflicts, AST, JSON/TOML/YAML, debug statements,
@@ -56,8 +56,17 @@ amount and invoice reference. The long company footer remains within the physica
 page. The supplied margins can produce a continuation page for a long payment /
 company block; no content is discarded to force one page.
 
-CI is configured for both offline suites and a fresh isolated native installation;
-remote run status is reported in the PR and is not inferred from local results.
+CI runs both offline suites and fresh isolated native print installations on two
+version pairs: the supported release tags (runtime 16.36.1 / business modules
+16.37.0, matching the installed source exactly) and the current v16 branches.
+The full existing Core Python/JavaScript contracts run on the supported pair.
+Remote run status is reported in the PR and is not inferred from local results.
+
+The current v16 print suite passed, but the wider Core desktop contracts revealed
+upstream sidebar/launcher API changes outside this print task. The current-version
+job certifies the print module; it does not certify all existing Core desktop
+adapters against a platform upgrade. Those require a separate compatibility pass.
+No existing desktop assertions are removed or relaxed to hide those changes.
 The native fixture setup also supports a site before the setup wizard has run:
 missing warehouse type, UOM, address template, accounting party types and root
 groups are created through native controllers inside the rolled-back test
@@ -68,6 +77,6 @@ older payload validation rejects the change; the current endpoint reloads the sa
 document and cancels that unchanged document. Direct document cancellation must
 reject a changed snapshot in either version.
 The native CI job uploads PDFs rendered exclusively from synthetic test records
-as the `reybill-print-pdfs` artifact for reviewer comparison.
+as `reybill-print-pdfs-supported` and `reybill-print-pdfs-current` for reviewer comparison.
 The reviewer still performs the user-guide browser/physical-print and banking-app
 smoke checks. No banking transfer, release tag or published release was created.

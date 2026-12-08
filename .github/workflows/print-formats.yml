@@ -20,8 +20,19 @@ jobs:
       - run: python reybill_core/tests/print_offline/test_phase1.py
       - run: python reybill_core/tests/print_offline/suite_invoice.py reybill_core/templates/print/formats/reybill_invoice.html reybill_core/templates/print/rb_print.css
   integration:
+    name: Native prints (${{ matrix.target }})
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: supported
+            runtime_ref: v16.36.1
+            business_ref: v16.37.0
+          - target: current
+            runtime_ref: version-16
+            business_ref: version-16
     env:
       PRINT_TEST_SITE: print-${{ github.run_id }}
       CI_DB_PASSWORD: test-${{ github.run_id }}
@@ -56,11 +67,11 @@ jobs:
           python -m pip install frappe-bench
       - name: Prepare isolated bench
         run: |
-          bench init --frappe-branch version-16 --python "$(command -v python)" --skip-assets --skip-redis-config-generation /tmp/print-bench
+          bench init --frappe-branch "${{ matrix.runtime_ref }}" --python "$(command -v python)" --skip-assets --skip-redis-config-generation /tmp/print-bench
           cd /tmp/print-bench
           bench set-config -g redis_cache redis://localhost:6379/0
           bench set-config -g redis_queue redis://localhost:6379/1
-          bench get-app --skip-assets --branch version-16 erpnext
+          bench get-app --skip-assets --branch "${{ matrix.business_ref }}" erpnext
           bench get-app --skip-assets "${GITHUB_WORKSPACE}"
           bench new-site "$PRINT_TEST_SITE" --db-root-username root --db-root-password "$CI_DB_PASSWORD" --admin-password "$(openssl rand -hex 16)" --mariadb-user-host-login-scope='%'
           bench --site "$PRINT_TEST_SITE" install-app erpnext
@@ -84,7 +95,8 @@ jobs:
         working-directory: /tmp/print-bench
         run: bench --site "$PRINT_TEST_SITE" run-tests --module reybill_core.tests.test_print_formats
 
-      - name: Existing contract suites
+      - name: Supported-version Core contracts
+        if: matrix.target == 'supported'
         working-directory: /tmp/print-bench/apps/reybill_core
         run: |
           /tmp/print-bench/env/bin/python -m unittest discover -s tests -p 'test_*.py'
@@ -94,6 +106,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: reybill-print-pdfs
+          name: reybill-print-pdfs-${{ matrix.target }}
           path: ${{ runner.temp }}/reybill-print-artifacts/*.pdf
           if-no-files-found: ignore
