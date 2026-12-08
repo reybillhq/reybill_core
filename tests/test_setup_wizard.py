@@ -1,4 +1,4 @@
-"""Locked-v16 wizard loading and native translations; no site initialization."""
+"""v16 wizard loading and native translations; no site initialization."""
 
 import ast
 import unittest
@@ -36,13 +36,18 @@ class SetupWizardBrandingTest(unittest.TestCase):
 		self.assertNotIn("setup_wizard_stages", vars(hooks))
 		self.assertNotIn("setup_wizard_complete", vars(hooks))
 
-	def test_locked_native_loading_contract_and_translation_refresh(self):
+	def test_native_loading_contract_and_translation_refresh(self):
 		source = (FRAPPE / "desk/page/setup_wizard/setup_wizard.js").read_text()
 		self.assertLess(source.index("frappe.require(requires"), source.index('run_event("before_load")'))
 		self.assertLess(
 			source.index('run_event("before_load")'), source.index("new frappe.setup.SetupWizard")
 		)
-		self.assertIn('__("Starting Frappe ...")', source)
+		self.assertIn('get_message(title, message = "")', source)
+		if '__("Starting Frappe ...")' not in source:
+			# Current v16 replaced the branded status with neutral progress text.
+			self.assertIn('__("This can take a minute. Please keep this page open.")', source)
+			self.assertIn("this.update_setup_message(data.stage_status)", source)
+			self.assertIn("frappe.setup.intro_apps", source)
 		boot = (FRAPPE / "boot.py").read_text()
 		self.assertIn('bootinfo.setup_wizard_requires = frappe.get_hooks("setup_wizard_requires")', boot)
 		tree = ast.parse((FRAPPE / "desk/page/setup_wizard/setup_wizard.py").read_text())

@@ -72,8 +72,9 @@ class UpdatePolicyTest(unittest.TestCase):
 
 	def test_native_desk_still_calls_the_supported_rpc(self):
 		root = Path(__file__).resolve().parents[2] / "frappe/frappe"
-		self.assertIn(
-			'frappe.xcall("frappe.utils.change_log.show_update_popup")',
+		self.assertRegex(
 			(root / "public/js/frappe/desk.js").read_text(),
+			r'frappe\.xcall\(\s*"frappe\.utils\.change_log\.show_update_popup"'
+			r'(?:\s*,\s*undefined\s*,\s*"GET")?\s*\)',
 		)
 		self.assertIn("frappe.utils.change_log.check_for_update", (root / "hooks.py").read_text())

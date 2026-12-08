@@ -23,6 +23,24 @@ function runtime() {
   const calls = [];
   let stageListener;
   const node = {
+    end() {
+      return this;
+    },
+    addClass(value) {
+      calls.push(["addClass", value]);
+      return this;
+    },
+    data(key) {
+      assert.equal(key, "es-progress");
+      return {
+        set_value(value) {
+          calls.push(["progress-value", value]);
+        },
+        set_label(value) {
+          calls.push(["progress-label", value]);
+        },
+      };
+    },
     appendTo(parent) {
       calls.push(["append", parent]);
       return this;
@@ -90,6 +108,8 @@ function runtime() {
         }
       },
       Slide: class {},
+      button: () => node,
+      progress: () => node,
     },
     telemetry: { can_enable: () => false, enabled: false },
     realtime: {
@@ -175,7 +195,10 @@ test("English, German and locale fallback use native i18n before the first HTML 
   ]) {
     r.frappe._messages = messages; // Native load_messages replaces this during a language switch.
     r.calls.length = 0;
-    r.wizard().show_working_state();
+    r.wizard().get_message(
+      "Setting up your system",
+      r.context.__("Starting Frappe ...")
+    );
     const firstHTML = r.calls.find(
       ([action, value]) =>
         action === "$" && value.includes?.("setup-in-progress")
@@ -260,11 +283,19 @@ test("native progress math, neutral messages, error diagnostics and completion r
   r.progress({ stage_status: "Setting up company", progress: [1, 4] });
   assert.ok(
     r.calls.some(
-      ([action, value]) => action === "html" && value === "Setting up company"
+      ([action, value]) =>
+        ["html", "progress-label"].includes(action) &&
+        value === "Setting up company"
     )
   );
   assert.ok(
-    r.calls.some(([action, value]) => action === "css" && value.width === "50%")
+    r.prototype.get_setup_progress
+      ? r.calls.some(
+          ([action, value]) => action === "progress-value" && value === 25
+        )
+      : r.calls.some(
+          ([action, value]) => action === "css" && value.width === "50%"
+        )
   );
   r.progress({ fail_msg: "frappe.ValidationError: ERPNext dependency failed" });
   assert.ok(
@@ -278,7 +309,10 @@ test("native progress math, neutral messages, error diagnostics and completion r
   assert.equal(r.context.window.location.href, "/desk/crm");
   assert.ok(
     r.calls.some(
-      ([action, value]) => action === "html" && value === "Setup Complete"
+      ([action, value]) =>
+        (action === "html" && value === "Setup Complete") ||
+        (action === "progress-label" &&
+          value === "All set! Opening your workspace")
     )
   );
   assert.ok(
@@ -305,6 +339,24 @@ test("all original non-branding wizard HTML remains byte-for-byte native", () =>
   assert.equal(
     branded,
     original.replace("Starting Frappe ...", "Starting ReyBill...")
+  );
+  // The actual working state may now use neutral native copy. The adapter
+  // must leave that renderer intact apart from the legacy starting message.
+  const plain = runtime();
+  plain.wizard().show_working_state();
+  r.calls.length = 0;
+  wizard.show_working_state();
+  assert.equal(
+    r.calls.find(
+      ([action, value]) =>
+        action === "$" && value.includes?.("setup-in-progress")
+    )[1],
+    plain.calls
+      .find(
+        ([action, value]) =>
+          action === "$" && value.includes?.("setup-in-progress")
+      )[1]
+      .replace("Starting Frappe ...", "Starting ReyBill...")
   );
   for (const message of [
     "Wrapping up",
@@ -347,5 +399,10 @@ test("audited native steps and translatable product-branding inventory stay expl
       (match) => match[1]
     ).filter((text) => /Frappe|Frappé|ERPNext/.test(text))
   );
-  assert.deepEqual(branding, ["Starting Frappe ..."]);
+  assert.deepEqual(
+    branding,
+    nativeSource.includes('__("Starting Frappe ...")')
+      ? ["Starting Frappe ..."]
+      : []
+  );
 });

@@ -20,6 +20,11 @@ base; the protected release branch was not pushed or tagged.
 - Existing Python contracts: **54 tests, OK**. One stale CRM test helper now reads
   the actually installed app's static branding metadata rather than assuming every
   assignment is a literal. Route, asset, permission and launcher assertions remain.
+  Setup/update source contracts also support the current neutral wizard copy,
+  progress API and explicit GET call, while retaining loading order, translation
+  refresh, error/redirect behavior and the original update policy. Both Python
+  and JavaScript suites were replayed against installed and exact current v16
+  reference files without changing upstream source.
 - JavaScript contracts: **29 tests, all pass**, including duplicate-handler and
   company-filter/clear checks for the new bank selector.
 - Full pre-commit passes: whitespace/conflicts, AST, JSON/TOML/YAML, debug statements,
